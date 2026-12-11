@@ -1565,13 +1565,26 @@ function renderTabs(){
   });
   document.getElementById('tabs').innerHTML = h;
 }
+/* 칩 순서: 오늘·다가오는 행사(날짜 오름차순) → 지난 행사(최근 순) → 날짜 미지정 */
+function eventsByProximity(){
+  var today = todayKey();
+  var up = [], past = [], none = [];
+  S.events.forEach(function(e){
+    if(!e.date) none.push(e);
+    else if(e.date >= today) up.push(e);
+    else past.push(e);
+  });
+  up.sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  past.sort(function(a,b){ return a.date > b.date ? -1 : (a.date < b.date ? 1 : 0); });
+  return up.concat(past, none);
+}
 function renderHeader(){
   var h = '';
   var all = statsFor(ALL);
   h += '<button class="cbtn'+(mode.kind==='all'?' on':'')+'" data-act="useAll">'+
     '<span class="k">상시</span><span class="t">전체 장비</span><span class="d">'+all.total+'</span>'+
   '</button>';
-  S.events.forEach(function(e){
+  eventsByProximity().forEach(function(e){
     var on = (mode.kind==='event' && e.id===S.active);
     var md = e.date ? (e.date.slice(5,7)+'/'+e.date.slice(8,10)) : '';
     var dd = (!on && e.date) ? dday(e.date) : '';
@@ -2278,7 +2291,7 @@ function renderMgmt(){
     h += '<div class="sect"><h2>행사 · '+S.events.length+'개</h2>'+
       '<p class="hint">행사는 필요할 때만 추가하세요. 평상시에는 상단 「전체 장비」 칩에서 모든 장비를 한 번에 관리합니다. 행사를 만들 때 그 행사에서 쓸 장비만 골라 담을 수 있고, 복제하면 담당자 배정만 가져오고 상태는 새로 시작해요. 날짜를 넣으면 캘린더에 표시됩니다.</p>';
     h += '<button class="btn primary" style="width:100%;margin-bottom:10px" data-act="newEventSheet">+ 새 행사 (쓸 장비 고르기)</button>';
-    h += S.events.map(eventRowHTML).join('') || '<div class="empty">행사가 없어요. 필요할 때만 추가하면 됩니다.</div>';
+    h += eventsByProximity().map(eventRowHTML).join('') || '<div class="empty">행사가 없어요. 필요할 때만 추가하면 됩니다.</div>';
     h += '</div>';
   }
 
