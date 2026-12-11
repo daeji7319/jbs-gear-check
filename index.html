@@ -60,16 +60,95 @@ h1,h2,h3,p{margin:0}
 @keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion: reduce){.lamp{animation:none}}
 .clock{font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:17px;font-weight:600;letter-spacing:.06em;color:var(--ink3);font-variant-numeric:tabular-nums}
-.event-pick{
-  display:flex;align-items:center;gap:8px;width:100%;margin-top:9px;
-  background:var(--surface);border:1px solid var(--line);border-radius:12px;
-  padding:9px 12px;text-align:left;min-height:52px;
+/* context bar: 전체 장비 ↔ 행사 */
+.ctx{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:10px;min-width:0;padding-bottom:1px}
+.ctx::-webkit-scrollbar{display:none}
+.ctx .cbtn{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:76vw;
+  padding:0 12px;border-radius:11px;background:var(--surface);border:1px solid var(--line);
+  color:var(--ink2);font-size:13.5px;font-weight:800;letter-spacing:-.01em;
 }
-.event-pick:active{background:var(--surface2)}
-.ep-k{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:var(--brand);
-  background:var(--brand-soft);border:1px solid var(--brand-line);padding:4px 7px;border-radius:6px;flex:0 0 auto}
-.ep-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:15px}
-.ep-s{font-size:12px;color:var(--ink3);flex:0 0 auto;font-weight:600}
+.ctx .cbtn:active{background:var(--surface2)}
+.ctx .cbtn .k{
+  flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:.03em;
+  padding:3px 5px;border-radius:5px;background:var(--surface3);color:var(--ink3);font-variant-numeric:tabular-nums;
+}
+.ctx .cbtn .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx .cbtn .d{flex:0 0 auto;font-size:10.5px;font-weight:800;opacity:.75;font-variant-numeric:tabular-nums}
+.ctx .cbtn.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.ctx .cbtn.on .k{background:var(--brand);color:var(--brand-ink)}
+.ctx .cbtn.add{border-style:dashed;color:var(--ink3);font-weight:700}
+.ctx .cbtn.add.on{border-style:solid}
+
+/* first-screen quick actions */
+.acts2{display:flex;gap:8px}
+.acts2 .btn{flex:1;min-height:50px;font-size:14.5px}
+.scopeline{font-size:11.5px;color:var(--ink3);font-weight:700;line-height:1.5;margin:10px 2px 0}
+.cardform{margin-top:12px}
+
+/* card actions */
+.cact{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2)}
+.cact .sm{min-height:38px}
+.cact.top{margin-top:0;padding-top:0;border-top:0;padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed var(--line2)}
+.cact.top .sm{min-height:36px}
+
+/* ---------- timetable (cue sheet) ---------- */
+.ttbar{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.ttbar button{
+  flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:40px;border:0;background:transparent;border-radius:9px;
+  font-size:12.5px;font-weight:800;color:var(--ink3);
+}
+.ttbar button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.ttbar .ttbadge{
+  font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;
+  background:var(--surface3);color:var(--ink2);border-radius:5px;padding:2px 5px;
+}
+.ttbar button.on .ttbadge{background:var(--brand-soft);color:var(--brand)}
+.ttsum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:12px 2px 8px}
+.ttsum b{font-size:13px;font-weight:800;letter-spacing:-.01em}
+.ttsum span{font-size:11.5px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
+.ttlist{margin-top:10px}
+.ttrow{
+  position:relative;display:flex;gap:9px;align-items:flex-start;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  padding:11px 11px 11px 14px;margin-bottom:8px;
+}
+.ttrow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rail-wait)}
+.ttrow.done::before{background:var(--rail-ok)}
+.ttcheck{
+  flex:0 0 auto;width:30px;height:30px;margin-top:1px;border-radius:8px;
+  border:1px solid var(--line2);background:transparent;color:transparent;
+  font-size:15px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;
+}
+.ttrow.done .ttcheck{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-ink)}
+.ttbody{flex:1;min-width:0}
+.tttime{
+  font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:19px;font-weight:600;
+  letter-spacing:.05em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink);
+}
+.tttime span{font-size:14px;color:var(--ink3);margin-left:1px;letter-spacing:.03em}
+.ttrow.done .tttime{color:var(--ink2)}
+.tttitle{font-size:14.5px;font-weight:800;letter-spacing:-.01em;margin-top:6px;line-height:1.3}
+.ttrow.done .tttitle{color:var(--ink2)}
+.ttnote{
+  margin-top:6px;font-size:12px;line-height:1.45;color:var(--ink2);
+  background:var(--surface2);border-radius:7px;padding:6px 8px;white-space:pre-line;
+}
+.ttact{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
+.ttact .sm{min-height:30px;padding:0 9px;font-size:11.5px;border-radius:7px}
+.ttform .memo{min-height:56px}
+
+/* event item picker */
+.pickhdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 7px}
+.pickhdr span{font-size:11.5px;font-weight:800;color:var(--ink3)}
+.pickhdr b{color:var(--brand);font-variant-numeric:tabular-nums}
+.pickbox{max-height:36vh;overflow:auto;border:1px solid var(--line);border-radius:11px;padding:2px 11px;background:var(--surface2)}
+.pickrow{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px;font-weight:700;cursor:pointer}
+.pickrow:first-child{border-top:0}
+.pickrow input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--brand)}
+.pickrow .pn2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickrow .pc{flex:0 0 auto;font-size:10.5px;color:var(--ink3);font-weight:700;font-variant-numeric:tabular-nums}
 
 /* ---------- layout ---------- */
 main{padding:12px 14px 14px}
@@ -403,11 +482,7 @@ body.modal-on .toast.on{transform:translateX(-50%) translateY(0)}
       <div class="logo"><span class="lamp" aria-hidden="true"></span><span>방송부 장비 체크</span></div>
       <div class="clock" id="clock">--:--</div>
     </div>
-    <button class="event-pick" data-act="evSheet">
-      <span class="ep-k">진행 행사</span>
-      <span class="ep-n" id="epName">불러오는 중</span>
-      <span class="ep-s" id="epSide">전환</span>
-    </button>
+    <div class="ctx" id="ctx" aria-label="관리 범위 선택"></div>
   </header>
   <main id="main"></main>
   <nav class="tabs" id="tabs"></nav>
@@ -423,8 +498,9 @@ body.modal-on .toast.on{transform:translateX(-50%) translateY(0)}
 /* ============ storage ============ */
 var K = {
   cats:'jbs:cats', people:'jbs:people', items:'jbs:items', events:'jbs:events',
-  active:'jbs:active', hist:'jbs:handovers',
-  chk:function(ev,it){ return 'jbs:chk:'+ev+':'+it; }
+  active:'jbs:active', hist:'jbs:handovers', mode:'jbs:mode',
+  chk:function(ev,it){ return 'jbs:chk:'+ev+':'+it; },
+  tt:function(ev){ return 'jbs:tt:'+ev; }
 };
 var LS = {
   get:function(k,d){ try{ var v=localStorage.getItem(k); return v===null? d : JSON.parse(v); }catch(e){ return d; } },
@@ -440,9 +516,12 @@ var POST_L = {wait:'대기', done:'반납완료', missing:'미반납'};
 var TAGS = ['배터리 부족','접촉 불량','케이블 단선','충전 필요','파손','교체 필요'];
 
 var S = {cats:[], people:[], items:[], events:[], active:''};
+/* 관리 범위: 전체 장비(상시) 또는 특정 행사 */
+var ALL = '@all';
+var mode = {kind:'all'};
 var view = {
-  tab:'check', cat:'all', st:'all', owner:'all', pfilter:'all', mgmt:'events',
-  open:{}, edit:null,
+  tab:'check', cat:'all', st:'all', owner:'all', pfilter:'all', mgmt:'items',
+  open:{}, edit:null, pickMode:'all', sub:'gear', ttEdit:null,
   cal:{y:0, m:0, sel:''}
 };
 
@@ -502,7 +581,12 @@ function seedData(){
     {id:'e-fest', name:'진양고 교내 축제', date:'2026-12-24'},
     {id:'e-welcome', name:'신입생 환영영상 야외 촬영', date:'2026-12-11'}
   ];
-  return {cats:cats, people:people, items:items, events:events, active:'e-fest'};
+  var festTT = [
+    {id:uid('t'), start:'09:00', end:'10:00', title:'리허설 · 음향/영상 체크', note:'무선 마이크 1·2번, BGM 인', done:false},
+    {id:uid('t'), start:'10:30', end:'11:00', title:'개회식 중계', note:'메인 캠 1, 송출 Mix Bus 9·10', done:false},
+    {id:uid('t'), start:'13:00', end:'15:00', title:'학급 장기자랑', note:'무대 무선 3·4번 대기, SDI 예비선', done:false}
+  ];
+  return {cats:cats, people:people, items:items, events:events, active:'e-fest', timetable:{'e-fest':festTT}};
 }
 
 function boot(){
@@ -512,6 +596,9 @@ function boot(){
     var s = seedData();
     LS.set(K.cats, s.cats); LS.set(K.people, s.people); LS.set(K.items, s.items);
     LS.set(K.events, s.events); LS.set(K.active, s.active);
+    if(s.timetable){
+      Object.keys(s.timetable).forEach(function(ev){ LS.set(K.tt(ev), s.timetable[ev]); });
+    }
   }
   S.cats = LS.get(K.cats, []);
   S.people = LS.get(K.people, []);
@@ -522,6 +609,13 @@ function boot(){
     S.active = S.events.length ? S.events[0].id : '';
     LS.set(K.active, S.active);
   }
+  mode.kind = (LS.get(K.mode, 'all')==='event' && S.events.length) ? 'event' : 'all';
+}
+function saveMode(){ LS.set(K.mode, mode.kind); }
+function scopeId(){ return mode.kind==='event' ? (S.active || ALL) : ALL; }
+function scopeLabel(){
+  if(mode.kind==='event'){ var ev = activeEvent(); return ev ? ev.name : '행사'; }
+  return '전체 장비';
 }
 
 /* ============ photo store (IndexedDB, localStorage fallback) ============ */
@@ -664,7 +758,7 @@ function defCheck(item){
 function getChk(itemId, evId){
   var item = itemById(itemId);
   if(!item) return null;
-  var ev = evId || S.active;
+  var ev = evId || scopeId();
   var raw = LS.get(K.chk(ev, itemId), null);
   var base = defCheck(item);
   if(raw && typeof raw==='object'){
@@ -677,10 +771,12 @@ function setChk(itemId, patch, evId){
   var cur = getChk(itemId, evId);
   if(!cur) return;
   for(var k in patch){ if(Object.prototype.hasOwnProperty.call(patch,k)) cur[k] = patch[k]; }
-  LS.set(K.chk(evId||S.active, itemId), cur);
+  LS.set(K.chk(evId||scopeId(), itemId), cur);
 }
 function includedFor(evId){
-  return S.items.filter(function(it){ return !getChk(it.id, evId).off; });
+  var scope = evId || scopeId();
+  if(scope===ALL) return S.items.slice();
+  return S.items.filter(function(it){ return !getChk(it.id, scope).off; });
 }
 function statsFor(evId){
   var list = includedFor(evId);
@@ -697,7 +793,24 @@ function statsFor(evId){
   });
   return o;
 }
-function stats(){ return statsFor(S.active); }
+function stats(){ return statsFor(scopeId()); }
+
+/* ============ timetable (cue sheet) ============ */
+function ttOf(evId){
+  var a = LS.get(K.tt(evId || scopeId()), []);
+  if(!Array.isArray(a)) return [];
+  return a.filter(function(r){ return r && typeof r === 'object'; });
+}
+function setTT(evId, arr){ LS.set(K.tt(evId), arr); }
+function ttSorted(list){
+  return list.slice().sort(function(a,b){
+    var x = a.start || '99:99', y = b.start || '99:99';
+    if(x<y) return -1;
+    if(x>y) return 1;
+    var xe = a.end || '', ye = b.end || '';
+    return xe<ye ? -1 : (xe>ye ? 1 : 0);
+  });
+}
 function ownerStats(ownerId, evId){
   var list = includedFor(evId).filter(function(it){ return getChk(it.id, evId).owner===ownerId; });
   var o = {total:list.length, pre:0, bad:0, post:0, miss:0, done:0};
@@ -842,9 +955,29 @@ function renderTabs(){
   document.getElementById('tabs').innerHTML = h;
 }
 function renderHeader(){
-  var ev = activeEvent();
-  document.getElementById('epName').textContent = ev ? ev.name : '행사 없음';
-  document.getElementById('epSide').textContent = ev ? ((dday(ev.date) ? dday(ev.date)+' · ' : '') + '전환') : '추가';
+  var h = '';
+  var all = statsFor(ALL);
+  h += '<button class="cbtn'+(mode.kind==='all'?' on':'')+'" data-act="useAll">'+
+    '<span class="k">상시</span><span class="t">전체 장비</span><span class="d">'+all.total+'</span>'+
+  '</button>';
+  S.events.forEach(function(e){
+    var on = (mode.kind==='event' && e.id===S.active);
+    var md = e.date ? (e.date.slice(5,7)+'/'+e.date.slice(8,10)) : '';
+    var dd = (!on && e.date) ? dday(e.date) : '';
+    h += '<button class="cbtn'+(on?' on':'')+'" data-act="pickCtx" data-id="'+e.id+'">'+
+      (md ? '<span class="k">'+md+'</span>' : '')+
+      '<span class="t">'+esc(e.name)+'</span>'+
+      (dd ? '<span class="d">'+dd+'</span>' : '')+
+      (on && e.date ? '<span class="d">'+dday(e.date)+'</span>' : '')+
+    '</button>';
+  });
+  h += '<button class="cbtn add" data-act="newEventSheet">＋ 행사</button>';
+  var ctx = document.getElementById('ctx');
+  ctx.innerHTML = h;
+  var on = ctx.querySelector('.cbtn.on');
+  if(on && on.scrollIntoView && ctx.scrollWidth > ctx.clientWidth){
+    try{ on.scrollIntoView({inline:'center', block:'nearest'}); }catch(e){}
+  }
 }
 
 /* ============ check ============ */
@@ -871,17 +1004,23 @@ function moreHTML(it, c){
   var stamp = [c.preAt ? '점검 '+hm(c.preAt) : '', c.postAt ? '반납 '+hm(c.postAt) : ''].filter(Boolean).join(' · ');
   var locTxt = it.loc ? ('📍 '+esc(it.loc)) : '📍 위치 등록';
   return '<div class="more">'+
+    '<div class="cact top">'+
+      '<button class="sm" data-act="editItem" data-id="'+it.id+'">수정</button>'+
+      '<button class="sm" data-act="loc" data-id="'+it.id+'">위치·사진</button>'+
+      (mode.kind==='event' ? '<button class="sm" data-act="excl" data-id="'+it.id+'">행사에서 빼기</button>' : '')+
+      '<button class="sm danger" data-act="delItem" data-id="'+it.id+'">삭제</button>'+
+    '</div>'+
     '<div class="mrow"><span class="mlab">담당</span><div class="chips wrap">'+owners+'</div></div>'+
     '<div class="mrow"><span class="mlab">위치</span><div class="chips wrap">'+
       '<button class="chip sm" data-act="loc" data-id="'+it.id+'">'+locTxt+(photoOf(it.id)?' 📷':'')+'</button></div></div>'+
     '<div class="mrow"><span class="mlab">태그</span><div class="chips wrap">'+tags+'</div></div>'+
     '<textarea class="memo" data-memo="'+it.id+'" rows="2" placeholder="상태 메모 (예: 3번 페이더 노이즈, 교체 필요)">'+esc(c.memo)+'</textarea>'+
     '<div class="mact"><span class="stamp">'+esc(stamp)+'</span>'+
-      '<button class="link" data-act="excl" data-id="'+it.id+'">행사에서 제외</button>'+
-      '<button class="link" data-act="resetOne" data-id="'+it.id+'">상태 초기화</button>'+
-    '</div></div>';
+      '<button class="link" data-act="resetOne" data-id="'+it.id+'">상태 초기화</button>'
+    +'</div></div>';
 }
 function cardHTML(it){
+  if(view.edit && view.edit.kind==='item' && view.edit.id===it.id) return itemFormHTML(it);
   var c = getChk(it.id);
   var cat = S.cats.filter(function(x){ return x.id===it.cat; })[0];
   var rel = (c.pre==='bad'||c.post==='missing') ? 'r-issue'
@@ -907,12 +1046,94 @@ function cardHTML(it){
     (open ? moreHTML(it, c) : '')+
   '</article>';
 }
-function renderCheck(){
-  var st = stats();
+/* ---- cue sheet (행사 타임테이블) ---- */
+function subBarHTML(){
+  if(mode.kind!=='event') return '';
+  var rows = ttOf();
+  var done = rows.filter(function(r){ return r.done; }).length;
+  return '<div class="ttbar">'+
+    '<button class="'+(view.sub!=='tt'?'on':'')+'" data-act="subTab" data-v="gear">장비 체크</button>'+
+    '<button class="'+(view.sub==='tt'?'on':'')+'" data-act="subTab" data-v="tt">🕒 타임테이블'+
+      (rows.length ? '<span class="ttbadge">'+done+'/'+rows.length+'</span>' : '')+'</button>'+
+  '</div>';
+}
+function ttRowHTML(r){
+  return '<div class="ttrow'+(r.done?' done':'')+'">'+
+    '<button class="ttcheck" data-act="ttDone" data-id="'+esc(r.id)+'" aria-label="진행 완료 체크" aria-pressed="'+(r.done?'true':'false')+'">'+(r.done?'✓':'')+'</button>'+
+    '<div class="ttbody">'+
+      '<div class="tttime">'+esc(r.start||'--:--')+(r.end?'<span>~'+esc(r.end)+'</span>':'')+'</div>'+
+      '<div class="tttitle">'+esc(r.title||'(이름 없음)')+'</div>'+
+      (r.note ? '<div class="ttnote">'+esc(r.note)+'</div>' : '')+
+    '</div>'+
+    '<div class="ttact">'+
+      '<button class="sm" data-act="editTT" data-id="'+esc(r.id)+'">수정</button>'+
+      '<button class="sm danger" data-act="delTT" data-id="'+esc(r.id)+'">삭제</button>'+
+    '</div>'+
+  '</div>';
+}
+function ttFormHTML(r){
+  r = r || {id:'', start:'', end:'', title:'', note:''};
+  return '<form class="editform ttform" data-form="tt" data-id="'+esc(r.id)+'">'+
+    '<div class="fgrid">'+
+      '<label class="field"><span>시작</span><input name="start" type="time" value="'+esc(r.start||'')+'"></label>'+
+      '<label class="field"><span>끝 (선택)</span><input name="end" type="time" value="'+esc(r.end||'')+'"></label>'+
+    '</div>'+
+    '<label class="field"><span>프로그램 / 순서</span><input name="title" value="'+esc(r.title||'')+'" placeholder="예) 개회식 · 리허설 음향 체크" required></label>'+
+    '<label class="field"><span>담당·큐 메모</span><textarea class="memo" name="note" rows="2" placeholder="예) 무선 1·2번, BGM 인">'+esc(r.note||'')+'</textarea></label>'+
+    '<div class="btnrow"><button type="button" class="btn ghost" data-act="cancelTT">취소</button><button class="btn primary" type="submit">저장</button></div>'+
+  '</form>';
+}
+function renderTT(){
   var main = document.getElementById('main');
-  var h = '';
+  var ev = activeEvent();
+  var rows = ttSorted(ttOf());
+  var done = rows.filter(function(r){ return r.done; }).length;
+  var h = subBarHTML();
 
-  h += '<section class="meter">'+
+  if(view.ttEdit && !view.ttEdit.id){
+    h += '<div style="margin-bottom:12px">'+ttFormHTML(null)+'</div>';
+  } else {
+    h += '<button class="btn primary" style="width:100%" data-act="newTT">＋ 일정 추가</button>';
+  }
+
+  h += '<div class="ttsum">'+
+    '<b>🕒 '+esc(ev?ev.name:'행사')+' 타임테이블</b>'+
+    '<span>'+esc(ev&&ev.date?ev.date+' · ':'')+(ev&&ev.date&&dday(ev.date)?dday(ev.date)+' · ':'')+'진행 '+done+'/'+rows.length+'</span>'+
+  '</div>';
+
+  if(!rows.length){
+    h += '<div class="empty"><b>아직 타임테이블이 없어요</b>위 <b style="display:inline;font-size:inherit">＋ 일정 추가</b>로 시간·프로그램·큐 메모를 넣으면 시간순으로 정렬돼요.</div>';
+  } else {
+    h += '<div class="ttlist">'+rows.map(function(r){
+      if(view.ttEdit && view.ttEdit.id===r.id) return ttFormHTML(r);
+      return ttRowHTML(r);
+    }).join('')+'</div>';
+    h += '<p class="tip">왼쪽 체크를 누르면 진행 완료로 바뀝니다. 타임테이블은 이 행사에만 저장되고 인수인계 텍스트에도 함께 들어갑니다.</p>';
+  }
+  main.innerHTML = h;
+}
+function renderCheck(){
+  var main = document.getElementById('main');
+  if(mode.kind==='event' && view.sub==='tt'){ renderTT(); return; }
+  var st = stats();
+  var evMode = mode.kind==='event';
+  var ev = activeEvent();
+  var h = subBarHTML();
+
+  h += '<div class="acts2">'+
+    '<button class="btn primary" data-act="newItemHere">＋ 장비 추가</button>'+
+    '<button class="btn" data-act="newEventSheet">＋ 행사 추가</button>'+
+  '</div>';
+
+  if(view.edit && view.edit.kind==='item' && !view.edit.id){
+    h += '<div class="cardform">'+itemFormHTML(null)+'</div>';
+  }
+
+  h += '<p class="scopeline">'+(evMode
+      ? ('“'+esc(ev?ev.name:'행사')+'” 행사 장비 '+st.total+'개'+(ev&&ev.date?' · '+esc(ev.date)+(dday(ev.date)?' ('+dday(ev.date)+')':''):''))
+      : ('전체 장비 상시 관리 · '+st.total+'개 — 행사가 있으면 위 행사 칩을 눌러 그 행사만 점검·반납할 수 있어요.'))+'</p>';
+
+  h += '<section class="meter" style="margin-top:11px">'+
     '<div class="m-cell"><b>'+st.total+'</b><span>총 장비</span></div>'+
     '<div class="m-cell"><b class="ok">'+st.pre+'</b><span>점검 완료</span></div>'+
     '<div class="m-cell"><b class="ok">'+st.post+'</b><span>반납 완료</span></div>'+
@@ -935,7 +1156,7 @@ function renderCheck(){
   h += '<div class="toolbar2"><select class="sel" data-sel="cat">'+catOpts+'</select>'+
        '<select class="sel" data-sel="owner">'+ownerOpts+'</select></div></div>';
 
-  var list = includedFor(S.active).filter(function(it){
+  var list = includedFor().filter(function(it){
     var c = getChk(it.id);
     if(view.cat!=='all' && it.cat!==view.cat) return false;
     if(view.owner!=='all'){
@@ -948,10 +1169,13 @@ function renderCheck(){
     return true;
   });
 
-  h += '<p class="legend">점검 = 행사 전 · 반납 = 행사 후 · 상태 버튼을 누르면 다음 단계로 바뀝니다 (+ 를 누르면 담당·위치·태그·메모)</p>';
+  h += '<p class="legend">'+(evMode
+    ? '점검 = 행사 전 · 반납 = 행사 후 · 상태 버튼을 누르면 다음 단계로 바뀝니다 ( + 를 누르면 담당·위치·태그·메모·수정·삭제)'
+    : '점검 = 상시 상태 확인 · 반납 = 제자리 반납 · 버튼을 누르면 다음 단계로 바뀝니다 ( + 를 누르면 담당·위치·태그·메모·수정·삭제)')+'</p>';
 
   if(!list.length){
-    h += '<div class="empty"><b>조건에 맞는 장비가 없어요</b>필터를 바꾸거나, 관리 탭에서 품목을 추가해 보세요.</div>';
+    h += '<div class="empty"><b>'+(evMode?'이 행사에 담긴 장비가 없어요':'조건에 맞는 장비가 없어요')+'</b>'+
+      (evMode?'다른 행사 칩으로 바꾸거나, 위 ＋ 행사로 다시 만들어 보세요.':'필터를 바꾸거나, 위 ＋ 장비 추가로 장비를 넣어 보세요.')+'</div>';
   } else {
     h += '<div class="list">';
     S.cats.forEach(function(cat){
@@ -972,9 +1196,9 @@ function renderCheck(){
     h += '</div>';
   }
 
-  var excl = S.items.filter(function(it){ return getChk(it.id).off; });
+  var excl = evMode ? S.items.filter(function(it){ return getChk(it.id).off; }) : [];
   if(excl.length){
-    h += '<details class="excl"><summary>이 행사에서 제외한 장비 '+excl.length+'개</summary>'+
+    h += '<details class="excl"><summary>이 행사에서 뺴둔 장비 '+excl.length+'개</summary>'+
       excl.map(function(it){
         return '<div class="row-item"><span>'+esc(it.name)+' <em style="font-style:normal;color:var(--ink3)">· '+esc(pname(getChk(it.id).owner))+'</em></span>'+
           '<button class="sm" data-act="include" data-id="'+it.id+'">다시 넣기</button></div>';
@@ -1020,6 +1244,7 @@ function renderPeople(){
     '<div class="box"><span>전체 점검률</span><b>'+pctOf(st.pre, st.total)+'%</b></div>'+
     '<div class="box"><span>전체 반납률</span><b>'+pctOf(st.post, st.total)+'%</b></div>'+
   '</div>';
+  h += '<p class="scopeline">'+esc(scopeLabel())+' 기준 · 점검 '+st.pre+'/'+st.total+' · 반납 '+st.post+'/'+st.total+'</p>';
   h += '<div class="chips" style="margin-bottom:14px">'+
     chip('pfilter','all','전체 담당자', view.pfilter==='all')+
     chip('pfilter','miss','미반납 있는 담당자', view.pfilter==='miss')+
@@ -1045,11 +1270,11 @@ function renderPeople(){
 
 /* ============ handoff ============ */
 function handoffText(){
-  var ev = activeEvent();
+  var ev = mode.kind==='event' ? activeEvent() : null;
   var st = stats();
   var L = [];
   L.push('📻 방송부 장비 인수인계');
-  L.push('행사: ' + (ev ? ev.name : '-') + (ev && ev.date ? ' (' + ev.date + ')' : ''));
+  L.push((ev ? '행사: ' : '범위: ') + scopeLabel() + (ev && ev.date ? ' (' + ev.date + ')' : ''));
   L.push('작성: ' + fmtDT(new Date()));
   L.push('');
   L.push('■ 전체 현황 · 품목 ' + st.total + '개');
@@ -1073,7 +1298,7 @@ function handoffText(){
   }
   if(!any) L.push('· 담당자 배정 없음');
   L.push('');
-  var badList = includedFor(S.active).filter(function(it){ return getChk(it.id).pre==='bad'; });
+  var badList = includedFor().filter(function(it){ return getChk(it.id).pre==='bad'; });
   L.push('■ ⚠ 이상 장비 (' + badList.length + ')');
   if(!badList.length) L.push('· 없음');
   badList.forEach(function(it){
@@ -1082,7 +1307,7 @@ function handoffText(){
     L.push('· ' + it.name + ' [' + pname(c.owner) + ']' + (note ? ' — ' + note : '') + (it.loc ? ' (위치: ' + it.loc + ')' : ''));
   });
   L.push('');
-  var missList = includedFor(S.active).filter(function(it){ return getChk(it.id).post==='missing'; });
+  var missList = includedFor().filter(function(it){ return getChk(it.id).post==='missing'; });
   L.push('■ 📦 미반납 (' + missList.length + ')');
   if(!missList.length) L.push('· 없음');
   missList.forEach(function(it){
@@ -1091,18 +1316,28 @@ function handoffText(){
     L.push('· ' + it.name + ' [' + pname(c.owner) + ']' + (note ? ' — ' + note : '') + (it.loc ? ' (위치: ' + it.loc + ')' : ''));
   });
   L.push('');
-  var noneList = includedFor(S.active).filter(function(it){ return getChk(it.id).pre==='none'; });
+  var noneList = includedFor().filter(function(it){ return getChk(it.id).pre==='none'; });
   L.push('■ ⏳ 미점검 (' + noneList.length + ')');
   if(!noneList.length) L.push('· 없음');
   noneList.forEach(function(it){
     var c = getChk(it.id);
     L.push('· ' + it.name + ' [' + pname(c.owner) + ']' + (it.loc ? ' (위치: ' + it.loc + ')' : ''));
   });
-  var excl = S.items.filter(function(it){ return getChk(it.id).off; });
+  var excl = (mode.kind==='event') ? S.items.filter(function(it){ return getChk(it.id).off; }) : [];
   if(excl.length){
     L.push('');
     L.push('■ 이 행사 제외 (' + excl.length + ')');
     L.push('· ' + excl.map(function(it){ return it.name; }).join(', '));
+  }
+  if(mode.kind==='event'){
+    var ttl = ttSorted(ttOf());
+    if(ttl.length){
+      L.push('');
+      L.push('■ 🕒 타임테이블 (' + ttl.filter(function(r){ return r.done; }).length + '/' + ttl.length + ' 진행)');
+      ttl.forEach(function(r){
+        L.push('· ' + (r.start||'--:--') + (r.end?'~'+r.end:'') + '  ' + (r.title||'') + (r.done?'  [완료]':'') + (r.note?'  — ' + r.note:''));
+      });
+    }
   }
   L.push('');
   L.push('※ 방송부 장비 체크 앱에서 자동 생성');
@@ -1122,8 +1357,8 @@ function recText(r){
   return L.join('\n');
 }
 function problemRowsHTML(){
-  var bad = includedFor(S.active).filter(function(it){ return getChk(it.id).pre==='bad'; });
-  var miss = includedFor(S.active).filter(function(it){ return getChk(it.id).post==='missing'; });
+  var bad = includedFor().filter(function(it){ return getChk(it.id).pre==='bad'; });
+  var miss = includedFor().filter(function(it){ return getChk(it.id).post==='missing'; });
   var h = '';
   bad.forEach(function(it){
     var c = getChk(it.id);
@@ -1146,7 +1381,7 @@ function renderHandoff(){
   var hist = LS.get(K.hist, []);
   var h = '';
 
-  h += '<section class="sect"><h2>지금 상태 · '+esc(ev?ev.name:'행사 없음')+'</h2>'+
+  h += '<section class="sect"><h2>지금 상태 · '+esc(scopeLabel())+'</h2>'+
     '<div class="ptot">'+
       '<div class="box"><span>미반납</span><b style="color:'+(st.miss?'var(--bad-ink)':'var(--ink3)')+'">'+st.miss+'</b></div>'+
       '<div class="box"><span>이상</span><b style="color:'+(st.bad?'var(--bad-ink)':'var(--ink3)')+'">'+st.bad+'</b></div>'+
@@ -1267,7 +1502,7 @@ function renderCalendar(){
   } else {
     h += list.map(function(e){
       var s = statsFor(e.id);
-      var isActive = e.id===S.active;
+      var isActive = (e.id===S.active && mode.kind==='event');
       return '<div class="evcard'+(isActive?' on':'')+'">'+
         '<div class="ev-top"><b>'+esc(e.name)+'</b>'+(isActive?'<span class="pill">진행중</span>':(dday(e.date)?'<span class="pill" style="background:var(--surface3);color:var(--ink2)">'+dday(e.date)+'</span>':''))+'</div>'+
         '<div class="ev-sub">담당 '+esc(eventOwnersText(e.id))+'</div>'+
@@ -1290,7 +1525,7 @@ function renderCalendar(){
 
 /* ============ management ============ */
 function eventRowHTML(e){
-  var isActive = e.id===S.active;
+  var isActive = (e.id===S.active && mode.kind==='event');
   var s = statsFor(e.id);
   if(view.edit && view.edit.kind==='event' && view.edit.id===e.id){
     return '<form class="editform" data-form="event" data-id="'+e.id+'">'+
@@ -1369,26 +1604,20 @@ function renderMgmt(){
     }).join('')+'</div>';
 
   if(view.mgmt==='events'){
-    h += '<div class="sect"><h2>행사</h2>'+
-      '<p class="hint">행사를 고르면 그 행사의 체크 상태로 바뀝니다. 복제하면 담당자 배정만 가져오고 상태는 새로 시작해요. 날짜를 넣으면 캘린더에 표시됩니다.</p>';
-    if(view.edit && view.edit.kind==='event' && !view.edit.id){
-      h += '<form class="editform" data-form="event" data-id=""><label class="field"><span>새 행사 이름</span><input name="name" placeholder="예) 3월 입학식 방송" required></label>'+
-        '<label class="field"><span>날짜 (선택)</span><input name="date" type="date"></label>'+
-        '<div class="btnrow"><button type="button" class="btn ghost" data-act="cancelEdit">취소</button><button class="btn primary" type="submit">추가</button></div></form>';
-    } else {
-      h += '<button class="btn primary" style="width:100%;margin-bottom:10px" data-act="newEvent">+ 새 행사</button>';
-    }
-    h += S.events.map(eventRowHTML).join('') || '<div class="empty">행사가 없어요.</div>';
+    h += '<div class="sect"><h2>행사 · '+S.events.length+'개</h2>'+
+      '<p class="hint">행사는 필요할 때만 추가하세요. 평상시에는 상단 「전체 장비」 칩에서 모든 장비를 한 번에 관리합니다. 행사를 만들 때 그 행사에서 쓸 장비만 골라 담을 수 있고, 복제하면 담당자 배정만 가져오고 상태는 새로 시작해요. 날짜를 넣으면 캘린더에 표시됩니다.</p>';
+    h += '<button class="btn primary" style="width:100%;margin-bottom:10px" data-act="newEventSheet">+ 새 행사 (쓸 장비 고르기)</button>';
+    h += S.events.map(eventRowHTML).join('') || '<div class="empty">행사가 없어요. 필요할 때만 추가하면 됩니다.</div>';
     h += '</div>';
   }
 
   if(view.mgmt==='items'){
-    h += '<div class="sect"><h2>품목 · '+S.items.length+'개</h2>'+
-      '<p class="hint">품목을 추가·수정·삭제하면 모든 행사에 반영됩니다. 보관 위치와 사진도 여기서 등록할 수 있어요.</p>';
+    h += '<div class="sect"><h2>전체 장비 · '+S.items.length+'개</h2>'+
+      '<p class="hint">여기서 추가·수정·삭제하면 전체 장비와 모든 행사에 반영됩니다. 체크 탭 첫 화면에서도 ＋ 장비 추가, 카드에서 바로 수정·삭제할 수 있어요.</p>';
     if(view.edit && view.edit.kind==='item' && !view.edit.id){
       h += itemFormHTML(null);
     } else {
-      h += '<button class="btn primary" style="width:100%;margin-bottom:10px" data-act="newItem">+ 새 품목</button>';
+      h += '<button class="btn primary" style="width:100%;margin-bottom:10px" data-act="newItem">+ 새 장비</button>';
     }
     S.cats.forEach(function(cat){
       var list = S.items.filter(function(i){ return i.cat===cat.id; });
@@ -1438,10 +1667,11 @@ function renderMgmt(){
   if(view.mgmt==='data'){
     var st = stats();
     h += '<div class="sect"><h2>저장 상태</h2><div class="databox">'+
-      '<div class="kv"><span>현재 행사</span><b>'+esc(activeEvent()?activeEvent().name:'-')+'</b></div>'+
+      '<div class="kv"><span>보고 있는 범위</span><b>'+esc(scopeLabel())+'</b></div>'+
       '<div class="kv"><span>품목 / 행사 / 담당자</span><b>'+S.items.length+' / '+S.events.length+' / '+S.people.length+'</b></div>'+
       '<div class="kv"><span>점검 · 반납</span><b>'+st.pre+'/'+st.total+' · '+st.post+'/'+st.total+'</b></div>'+
       '<div class="kv"><span>인수인계 기록</span><b>'+LS.get(K.hist,[]).length+'건</b></div>'+
+      '<div class="kv"><span>타임테이블</span><b>'+(mode.kind==='event' ? (ttOf().length+'개 · 진행 '+ttOf().filter(function(r){ return r.done; }).length) : '행사를 열면 관리')+'</b></div>'+
       '<div class="kv"><span>위치 사진</span><b>'+Object.keys(IMG.all()).length+'장</b></div>'+
       '<div class="kv"><span>저장 위치</span><b>이 기기 브라우저</b></div>'+
       '<p style="margin-top:12px">입력하는 즉시 자동 저장돼서, 현장에서 새로고침해도 그대로 남아 있어요.</p>'+
@@ -1498,15 +1728,20 @@ function toggleTag(id, tag){
   render();
 }
 function useEvent(id, silent){
-  if(id!==S.active){
-    S.active = id;
-    LS.set(K.active, S.active);
-    view.open = {};
-  }
+  var changed = (mode.kind!=='event' || id!==S.active);
+  if(id!==S.active){ S.active = id; LS.set(K.active, S.active); }
+  mode.kind = 'event'; saveMode();
+  if(changed){ view.open = {}; view.st = 'all'; view.sub = 'gear'; view.ttEdit = null; view.edit = null; }
   if(!silent){
     var ev = activeEvent();
     toast(ev ? ('“'+ev.name+'” 행사로 전환했어요') : '행사를 전환했어요');
   }
+}
+function useAll(silent){
+  var changed = (mode.kind!=='all');
+  mode.kind = 'all'; saveMode();
+  if(changed){ view.open = {}; view.st = 'all'; view.sub = 'gear'; view.ttEdit = null; view.edit = null; }
+  if(!silent) toast('전체 장비 상시 관리로 바꿨어요');
 }
 function openEvent(id){
   useEvent(id, true);
@@ -1582,25 +1817,49 @@ function photoDelete(itemId){
 
 /* ---- events ---- */
 function eventSheet(){
-  var h = '<h2>행사 선택</h2><p style="margin-bottom:4px">행사마다 점검·반납 상태가 따로 저장됩니다.</p>';
+  var h = '<h2>관리 범위</h2><p style="margin-bottom:4px">전체 장비는 상시 관리하고, 행사는 그 행사 장비만 따로 점검·반납합니다.</p>';
+  h += '<button class="sheet-row'+(mode.kind==='all'?' on':'')+'" data-act="pickCtxAll">'+
+    '<span><b>전체 장비 (상시 관리)</b><em>모든 장비 '+S.items.length+'개</em></span>'+
+    (mode.kind==='all'?'<span class="pill">보는 중</span>':'')+
+  '</button>';
   h += S.events.map(function(e){
-    return '<button class="sheet-row'+(e.id===S.active?' on':'')+'" data-act="pickEvent" data-id="'+e.id+'">'+
-      '<span><b>'+esc(e.name)+'</b><em>'+esc(e.date||'날짜 미정')+(dday(e.date)?' · '+dday(e.date):'')+'</em></span>'+
-      (e.id===S.active?'<span class="pill">진행중</span>':'')+
+    var on = (mode.kind==='event' && e.id===S.active);
+    return '<button class="sheet-row'+(on?' on':'')+'" data-act="pickEvent" data-id="'+e.id+'">'+
+      '<span><b>'+esc(e.name)+'</b><em>'+esc(e.date||'날짜 미정')+(dday(e.date)?' · '+dday(e.date):'')+' · '+statsFor(e.id).total+'개</em></span>'+
+      (on?'<span class="pill">보는 중</span>':'')+
     '</button>';
-  }).join('') || '<div class="empty">행사가 없어요.</div>';
+  }).join('');
   h += '<div class="btnrow"><button class="btn ghost" data-act="closeModal">닫기</button>'+
-       '<button class="btn" data-act="goMgmt">행사 관리</button></div>';
+       '<button class="btn primary" data-act="newEventSheet">+ 행사 추가</button></div>';
   openSheet(h);
 }
+function pickRowHTML(it){
+  var cat = S.cats.filter(function(c){ return c.id===it.cat; })[0];
+  return '<label class="pickrow"><input type="checkbox" name="pick" value="'+it.id+'" checked>'+
+    '<span class="pn2">'+esc(it.name)+'</span>'+
+    '<span class="pc">'+esc(cat?cat.name:'기타')+' · ×'+it.qty+'</span></label>';
+}
 function addEventSheet(dateStr){
-  var d = dateStr || view.cal.sel || '';
+  var d = dateStr || (view.tab==='cal' ? view.cal.sel : '') || '';
+  view.pickMode = 'all';
   var h = '<h2>새 행사</h2>'+
-    '<form data-form="event" data-id="">'+
-      '<label class="field" style="margin-top:8px"><span>행사 이름</span><input name="name" placeholder="예) 12/24 교내 축제" required></label>'+
-      '<label class="field"><span>날짜</span><input name="date" type="date" value="'+esc(d)+'"></label>'+
+    '<p style="margin-bottom:2px">행사 이름·날짜를 정하고, 그 행사에서 관리할 장비를 고르세요.</p>'+
+    '<form data-form="event" data-id="" data-pick="1">'+
+      '<label class="field" style="margin-top:10px"><span>행사 이름</span><input name="name" placeholder="예) 12/24 교내 축제" required></label>'+
+      '<label class="field"><span>날짜 (선택)</span><input name="date" type="date" value="'+esc(d)+'"></label>'+
+      '<div class="field"><span>장비 구성</span>'+
+        '<div class="seg" style="margin-bottom:0">'+
+          '<button type="button" class="on" data-act="pickMode" data-v="all">전체 장비 가져오기</button>'+
+          '<button type="button" data-act="pickMode" data-v="some">골라서 시작</button>'+
+        '</div>'+
+      '</div>'+
+      '<div id="pickWrap" style="display:none">'+
+        '<div class="pickhdr"><span>행사 장비 <b id="pickCnt">'+S.items.length+'</b>개 선택</span>'+
+          '<button type="button" class="sm" data-act="pickAll">전체 선택/해제</button></div>'+
+        '<div class="pickbox">'+S.items.map(pickRowHTML).join('')+'</div>'+
+      '</div>'+
       '<div class="btnrow"><button type="button" class="btn ghost" data-act="closeModal">취소</button>'+
-        '<button class="btn primary" type="submit">추가</button></div>'+
+        '<button class="btn primary" type="submit">행사 만들기</button></div>'+
     '</form>';
   openSheet(h);
 }
@@ -1622,16 +1881,19 @@ function dupEvent(id){
 function delEvent(id){
   var ev = evById(id);
   if(!ev) return;
-  if(S.events.length<=1){ toast('행사가 하나는 있어야 해요'); return; }
-  confirmBox('행사 삭제', '“'+ev.name+'” 행사와 그 체크 기록이 지워집니다.', '삭제', function(){
+  confirmBox('행사 삭제', '“'+ev.name+'” 행사와 그 체크 기록이 지워집니다. 장비 목록과 전체 장비 상태는 그대로 남습니다.', '삭제', function(){
     S.events = S.events.filter(function(e){ return e.id!==id; });
     LS.set(K.events, S.events);
     try{
       Object.keys(localStorage).forEach(function(k){
-        if(k.indexOf('jbs:chk:'+id+':')===0) localStorage.removeItem(k);
+        if(k.indexOf('jbs:chk:'+id+':')===0 || k==='jbs:tt:'+id) localStorage.removeItem(k);
       });
     }catch(e){}
-    if(S.active===id){ S.active = S.events[0].id; LS.set(K.active, S.active); }
+    if(S.active===id || !evById(S.active)){
+      S.active = S.events.length ? S.events[0].id : '';
+      LS.set(K.active, S.active);
+    }
+    if(!S.events.length){ mode.kind = 'all'; saveMode(); }
     view.edit = null;
     render();
     toast('행사를 삭제했어요');
@@ -1640,7 +1902,7 @@ function delEvent(id){
 function delItem(id){
   var it = itemById(id);
   if(!it) return;
-  confirmBox('품목 삭제', '“'+it.name+'” 품목과 모든 행사의 체크 기록, 위치 사진이 지워집니다.', '삭제', function(){
+  confirmBox('장비 삭제', '“'+it.name+'” 장비와 모든 행사의 체크 기록, 위치 사진이 지워집니다.', '삭제', function(){
     S.items = S.items.filter(function(i){ return i.id!==id; });
     LS.set(K.items, S.items);
     IMG.del(id);
@@ -1651,7 +1913,7 @@ function delItem(id){
     }catch(e){}
     view.edit = null;
     render();
-    toast('품목을 삭제했어요');
+    toast('장비를 삭제했어요');
   });
 }
 function delPerson(id){
@@ -1693,17 +1955,23 @@ function delCat(id){
 }
 function exportJSON(){
   var checks = {};
+  var timetables = {};
   S.events.forEach(function(e){
-    checks[e.id] = {};
+    var a = LS.get(K.tt(e.id), null);
+    if(Array.isArray(a) && a.length) timetables[e.id] = a;
+  });
+  var scopes = [ALL].concat(S.events.map(function(e){ return e.id; }));
+  scopes.forEach(function(sc){
+    checks[sc] = {};
     S.items.forEach(function(it){
-      var raw = LS.get(K.chk(e.id, it.id), null);
-      if(raw) checks[e.id][it.id] = raw;
+      var raw = LS.get(K.chk(sc, it.id), null);
+      if(raw) checks[sc][it.id] = raw;
     });
   });
   var data = {
-    app:'jbs-gear-check', version:2, exportedAt:new Date().toISOString(),
+    app:'jbs-gear-check', version:3, exportedAt:new Date().toISOString(), mode:mode.kind,
     active:S.active, cats:S.cats, people:S.people, items:S.items, events:S.events,
-    checks:checks, handovers:LS.get(K.hist, [])
+    checks:checks, timetables:timetables, handovers:LS.get(K.hist, [])
   };
   var ok = download('방송부_장비체크_백업_'+fmtDT(new Date()).replace(/[: ]/g,'-')+'.json', JSON.stringify(data,null,2), 'application/json');
   toast(ok ? 'JSON 백업 파일을 만들었어요' : '백업 파일을 만들지 못했어요');
@@ -1735,21 +2003,35 @@ function handleForm(f){
     var name = val('name'); if(!name) return;
     if(id){
       S.events.forEach(function(e){ if(e.id===id){ e.name=name; e.date=val('date'); } });
-    } else {
-      var nid = uid('e');
-      S.events.push({id:nid, name:name, date:val('date')});
-      S.active = nid; LS.set(K.active, S.active);
-      var d = val('date');
-      if(d){
-        var dd = new Date(d+'T00:00:00');
-        if(!isNaN(dd.getTime()) && view.tab==='cal'){ view.cal.y = dd.getFullYear(); view.cal.m = dd.getMonth(); view.cal.sel = d; }
-      }
+      LS.set(K.events, S.events);
+      view.edit = null; closeModal(); render(); toast('행사를 저장했어요');
+      return;
+    }
+    var nid = uid('e');
+    var picks = null;
+    if(f.getAttribute('data-pick')==='1' && view.pickMode==='some'){
+      picks = fd.getAll ? fd.getAll('pick') : [];
+    }
+    S.events.push({id:nid, name:name, date:val('date')});
+    S.active = nid; LS.set(K.active, S.active);
+    mode.kind = 'event'; saveMode();
+    S.items.forEach(function(it){
+      var off = !!(picks && picks.indexOf(it.id)<0);
+      var raw = LS.get(K.chk(nid, it.id), null);
+      if(raw && typeof raw==='object'){ raw.off = off; LS.set(K.chk(nid, it.id), raw); }
+      else LS.set(K.chk(nid, it.id), {pre:'none', post:'wait', tags:[], memo:'', owner:it.owner||'', off:off, preAt:'', postAt:''});
+    });
+    var d = val('date');
+    if(d){
+      var dd = new Date(d+'T00:00:00');
+      if(!isNaN(dd.getTime()) && view.tab==='cal'){ view.cal.y = dd.getFullYear(); view.cal.m = dd.getMonth(); view.cal.sel = d; }
     }
     LS.set(K.events, S.events);
-    view.edit = null;
+    view.edit = null; view.open = {}; view.st = 'all';
     closeModal();
     render();
-    toast('행사를 저장했어요');
+    window.scrollTo(0,0);
+    toast(picks ? ('행사를 만들고 장비 '+picks.length+'개를 담았어요') : '행사를 만들었어요');
   }
 
   if(kind==='item'){
@@ -1764,7 +2046,24 @@ function handleForm(f){
     }
     LS.set(K.items, S.items);
     if(newId && draftPhoto){ IMG.set(newId, draftPhoto); draftPhoto = null; }
-    view.edit = null; render(); toast(id?'품목을 수정했어요':'품목을 추가했어요');
+    view.edit = null; render(); toast(id?'장비를 수정했어요':'장비를 추가했어요');
+  }
+
+  if(kind==='tt'){
+    var tTitle = val('title');
+    if(!tTitle){ toast('프로그램명을 먼저 넣어 주세요'); return; }
+    var tStart = val('start'), tEnd = val('end'), tNote = val('note');
+    var tArr = ttOf();
+    if(id){
+      tArr.forEach(function(r){ if(r.id===id){ r.start=tStart; r.end=tEnd; r.title=tTitle; r.note=tNote; } });
+    } else {
+      tArr.push({id:uid('t'), start:tStart, end:tEnd, title:tTitle, note:tNote, done:false});
+    }
+    setTT(scopeId(), tArr);
+    view.ttEdit = null;
+    render();
+    toast(id ? '일정을 수정했어요' : '타임테이블에 일정을 넣었어요');
+    return;
   }
 
   if(kind==='person'){
@@ -1793,14 +2092,13 @@ function handleForm(f){
     var from = val('from'), to = val('to');
     if(!from || !to){ toast('인계자와 인수자를 모두 적어 주세요'); return; }
     var st = stats();
-    var badNames = includedFor(S.active).filter(function(it){ return getChk(it.id).pre==='bad'; })
+    var badNames = includedFor().filter(function(it){ return getChk(it.id).pre==='bad'; })
       .map(function(it){ return it.name; });
-    var missNames = includedFor(S.active).filter(function(it){ return getChk(it.id).post==='missing'; })
+    var missNames = includedFor().filter(function(it){ return getChk(it.id).post==='missing'; })
       .map(function(it){ return it.name; });
-    var ev = activeEvent();
     var at = val('at');
     var rec = {
-      id: uid('h'), eventId:S.active, eventName: ev?ev.name:'',
+      id: uid('h'), eventId:scopeId(), eventName: scopeLabel(),
       at: at ? at : new Date().toISOString(),
       from: from, to: to, memo: val('memo'),
       total: st.total, pre: st.pre, post: st.post,
@@ -1839,7 +2137,17 @@ function onFile(e){
           });
         });
       }
+      try{
+        Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jbs:tt:')===0) localStorage.removeItem(k); });
+      }catch(err){}
+      if(d.timetables){
+        Object.keys(d.timetables).forEach(function(ev){
+          if(Array.isArray(d.timetables[ev])) LS.set(K.tt(ev), d.timetables[ev]);
+        });
+      }
       view.open = {}; view.edit = null; view.tab = 'check';
+      mode.kind = (d.mode==='event' && S.events.length) ? 'event' : 'all';
+      saveMode();
       render();
       toast('백업을 불러왔어요');
     }catch(err){
@@ -1862,6 +2170,49 @@ function onClick(e){
     case 'closeModal': closeModal(); break;
     case 'tab': setTab(id); break;
     case 'evSheet': eventSheet(); break;
+    case 'useAll': useAll(); render(); window.scrollTo(0,0); break;
+    case 'pickCtx': useEvent(id); render(); window.scrollTo(0,0); break;
+    case 'pickCtxAll': closeModal(); useAll(); render(); window.scrollTo(0,0); break;
+    case 'newEventSheet': addEventSheet(id||''); break;
+    case 'newItemHere': view.tab='check'; view.edit={kind:'item', id:null}; draftPhoto=null; render(); window.scrollTo(0,0); break;
+    case 'subTab': view.sub = (v==='tt') ? 'tt' : 'gear'; view.ttEdit = null; view.edit = null; render(); window.scrollTo(0,0); break;
+    case 'newTT': view.ttEdit = {id:null}; render(); window.scrollTo(0,0); break;
+    case 'editTT': view.ttEdit = {id:id}; render(); break;
+    case 'cancelTT': view.ttEdit = null; render(); break;
+    case 'ttDone': {
+      var tta = ttOf();
+      tta.forEach(function(r){ if(r.id===id) r.done = !r.done; });
+      setTT(scopeId(), tta);
+      render();
+      break;
+    }
+    case 'delTT': {
+      var ttr = ttOf().filter(function(x){ return x.id===id; })[0];
+      if(!ttr) break;
+      confirmBox('일정 삭제', '“'+(ttr.title||'일정')+'” 항목을 타임테이블에서 지웁니다.', '삭제', function(){
+        setTT(scopeId(), ttOf().filter(function(x){ return x.id!==id; }));
+        view.ttEdit = null;
+        render();
+        toast('일정을 지웠어요');
+      });
+      break;
+    }
+    case 'pickMode': {
+      view.pickMode = (v==='some') ? 'some' : 'all';
+      var seg = document.querySelector('.sheet-box .seg');
+      if(seg){ Array.prototype.forEach.call(seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.getAttribute('data-v')===view.pickMode); }); }
+      var wrap = document.getElementById('pickWrap');
+      if(wrap) wrap.style.display = (view.pickMode==='some') ? 'block' : 'none';
+      break;
+    }
+    case 'pickAll': {
+      var boxes = document.querySelectorAll('#pickWrap input[name="pick"]');
+      var allOn = true;
+      Array.prototype.forEach.call(boxes, function(b){ if(!b.checked) allOn = false; });
+      Array.prototype.forEach.call(boxes, function(b){ b.checked = !allOn; });
+      updatePickCnt();
+      break;
+    }
     case 'pickEvent': closeModal(); useEvent(id); render(); break;
     case 'goMgmt': closeModal(); view.tab='mgmt'; view.mgmt='events'; view.edit=null; render(); break;
     case 'expand': view.open[id] = !view.open[id]; render(); break;
@@ -1960,8 +2311,16 @@ function onClick(e){
     }
   }
 }
+function updatePickCnt(){
+  var boxes = document.querySelectorAll('#pickWrap input[name="pick"]');
+  var n = 0;
+  Array.prototype.forEach.call(boxes, function(b){ if(b.checked) n++; });
+  var el = document.getElementById('pickCnt');
+  if(el) el.textContent = n;
+}
 document.addEventListener('click', onClick);
 document.addEventListener('change', function(e){
+  if(e.target.closest && e.target.closest('#pickWrap')){ updatePickCnt(); return; }
   var s = e.target.closest ? e.target.closest('select[data-sel]') : null;
   if(!s) return;
   view[s.getAttribute('data-sel')] = s.value;
@@ -1997,7 +2356,7 @@ function tick(){
   });
 })();
 
-window.__jbs = {state:function(){ return {items:S.items, events:S.events, active:S.active, photos:Object.keys(IMG.all())}; }};
+window.__jbs = {state:function(){ return {items:S.items, events:S.events, active:S.active, mode:mode.kind, scope:scopeId(), photos:Object.keys(IMG.all())}; }};
 
 })();
 </script>
