@@ -18,6 +18,8 @@ os.environ.setdefault('LD_LIBRARY_PATH', '/workspace/.libs/usr/lib/x86_64-linux-
 from playwright.sync_api import sync_playwright
 
 ROOT = __file__.rsplit('/test/', 1)[0]
+SHOTS = '/workspace/browser/jbs-gear-check'  # 앱 폴더 밖 (미니앱 업로드에 섞이지 않게)
+os.makedirs(SHOTS, exist_ok=True)
 VH = 844
 fails, oks = [], []
 
@@ -98,7 +100,7 @@ def main():
             page.wait_for_timeout(160)
             st = page.evaluate("() => ({st: Math.round(document.querySelector('main').scrollTop), max: Math.round(document.querySelector('main').scrollHeight - document.querySelector('main').clientHeight)})")
             res.append(('%s%%(st=%s/%s)' % (int(frac * 100), st['st'], st['max']), tabs_bottom(page)))
-            page.screenshot(path=os.path.join(ROOT, 'browser', 'tabs-scroll-%d.png' % int(frac * 100)))
+            page.screenshot(path=os.path.join(SHOTS, 'tabs-scroll-%d.png' % int(frac * 100)))
         # 살짝 위로(관성 스크롤 흉내)
         page.evaluate("() => { const m = document.querySelector('main'); m.scrollTop = m.scrollTop * 0.6; }")
         page.wait_for_timeout(160)
@@ -124,7 +126,7 @@ def main():
         page.wait_for_timeout(300)
         opened = page.evaluate("() => { const c = document.querySelector('.gcard'); return {open: c.classList.contains('open'), body: !!c.querySelector('.gbody') && c.querySelector('.gbody').innerText.length > 10, chev: c.querySelector('.chev').textContent}; }")
         check(opened['open'] and opened['body'], '카드 펼치면 본문 보임 (chev=%s)' % opened['chev'])
-        page.screenshot(path=os.path.join(ROOT, 'browser', 'guide-open.png'))
+        page.screenshot(path=os.path.join(SHOTS, 'guide-open.png'))
         # 검색
         page.fill('#gq', '무선마이크')
         page.wait_for_timeout(350)
@@ -198,7 +200,7 @@ def main():
         page.wait_for_timeout(1000)
         edited = page.evaluate("() => [...document.querySelectorAll('.gtitle')].map(e => e.textContent)")
         check(any('(수정됨)' in t for t in edited), '관리자: 사용법 수정 반영')
-        page.screenshot(path=os.path.join(ROOT, 'browser', 'guide-edited.png'))
+        page.screenshot(path=os.path.join(SHOTS, 'guide-edited.png'))
         page.click(card_sel + '//button[@data-act="delGuide"]')
         page.wait_for_timeout(300)
         page.click('#cfmOk')

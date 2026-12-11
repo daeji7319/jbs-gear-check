@@ -11,6 +11,8 @@ os.environ.setdefault('LD_LIBRARY_PATH', '/workspace/.libs/usr/lib/x86_64-linux-
 from playwright.sync_api import sync_playwright
 
 ROOT = __file__.rsplit('/test/', 1)[0]
+SHOTS = '/workspace/browser/jbs-gear-check'  # 앱 폴더 밖 (미니앱 업로드에 섞이지 않게)
+os.makedirs(SHOTS, exist_ok=True)
 TITLE = '방송부 장비 체크'
 SIZES = [(390, 844, 'mobile'), (1280, 800, 'pc')]
 fails, oks = [], []
@@ -134,7 +136,7 @@ def main():
         ok_tabs = page.evaluate("() => document.querySelector('[data-act=\"tab\"].on')?.getAttribute('data-id')")
         check(ok_tabs == 'check', '탭 이동 정상 (마지막 체크 탭: %s)' % ok_tabs)
         check(not errs, '동작 확인 중 콘솔 에러 0 (실제 %s)' % errs)
-        page.screenshot(path=os.path.join(ROOT, 'browser', 'header-verify-390.png'))
+        page.screenshot(path=os.path.join(SHOTS, 'header-verify-390.png'))
         ctx.close()
         b.close()
 
