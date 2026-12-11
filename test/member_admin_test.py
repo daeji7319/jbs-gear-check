@@ -188,20 +188,24 @@ def main():
         log.ok(cal['editEv'] == 0, '캘린더 일정 수정 없음', cal['editEv'])
         page.screenshot(path='/workspace/.scratch/shots/5_member_cal.png')
 
-        # 담당자 / 인수인계
+        # 담당자 / 사용법(인수인계 탭을 대신함)
         page.click('.tab[data-id="people"]')
         page.wait_for_timeout(400)
         page.screenshot(path='/workspace/.scratch/shots/6_member_people.png')
         page.click('.tab[data-id="handoff"]')
         page.wait_for_timeout(400)
         ho = page.evaluate("""() => ({
-          copy: !!document.querySelector('[data-act=copy]'),
-          form: !!document.querySelector('form[data-form=handover]'),
-          del: document.querySelectorAll('[data-act=delRec]').length
+          tabLabel: (document.querySelector('.tab[data-id=handoff] span')||{}).textContent,
+          search: !!document.querySelector('#gq'),
+          cards: document.querySelectorAll('[data-gcard]').length,
+          add: document.querySelectorAll('[data-act=newGuide],[data-act=editGuide],[data-act=delGuide]').length,
+          copy: !!document.querySelector('[data-act=copy]')
         })""")
-        log.ok(ho['copy'] and ho['form'], '인수인계 현황 복사·기록 작성 가능')
-        log.ok(ho['del'] == 0, '인수인계 기록 삭제 버튼 없음', ho['del'])
-        page.screenshot(path='/workspace/.scratch/shots/7_member_handoff.png')
+        log.ok(ho['tabLabel'] == '사용법', '인수인계 탭이 「사용법」으로 바뀜', ho['tabLabel'])
+        log.ok(ho['search'] and ho['cards'] > 0, '부원도 사용법 검색·목록을 읽을 수 있음', ho['cards'])
+        log.ok(ho['add'] == 0, '부원에게 사용법 추가·수정·삭제 버튼 없음', ho['add'])
+        log.ok(not ho['copy'], '사용법 탭에는 인수인계 복사 버튼 없음(관리>데이터로 이동)')
+        page.screenshot(path='/workspace/.scratch/shots/7_member_guides.png')
 
         # ---------- 2) 관리자 PIN ----------
         print('\n[2] 🔒 관리자 → 7319')

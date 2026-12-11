@@ -63,35 +63,37 @@
   --shadow:0 10px 26px rgba(2,6,23,.55);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
-html{background:var(--bg)}
+html,body{margin:0;padding:0;height:100%}
+html{background:var(--bg);overflow:hidden}
 body{
   font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
   background:var(--bg); color:var(--ink); font-size:15px; line-height:1.45;
-  -webkit-font-smoothing:antialiased; overflow-x:hidden;
-  padding-bottom:calc(78px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+  /* 문서 스크롤을 없애고 아래 앱 셸 안에서만 스크롤한다 (iOS 주소창 흔들림·하단 바 떠오름 방지) */
+  height:100%; overflow:hidden;
 }
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
-.app{max-width:1000px;margin:0 auto}
+/* 앱 셸: 화면에 고정된 3단(헤더 / main 스크롤 / 하단 탭 바).
+   .app 은 fixed+inset:0 이라 iOS Safari에서 주소창이 움직여도 하단 바가 화면 최하단에 붙어 있다.
+   조상에 transform/filter/perspective/contain 을 두지 말 것. */
+.app{
+  position:fixed;inset:0;display:flex;flex-direction:column;
+  max-width:1000px;margin:0 auto;background:var(--bg);
+}
 
 /* ---------- header ---------- */
 .hdr{
-  position:sticky;top:0;z-index:25;background:var(--surface);
+  position:relative;flex:0 0 auto;z-index:25;background:var(--surface);
   border-bottom:1px solid var(--line);
   padding:calc(10px + env(safe-area-inset-top)) 14px 11px;
 }
-.hdr-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16.5px;letter-spacing:-.01em;color:var(--navy)}
-.lamp{width:9px;height:9px;border-radius:50%;background:var(--rail-issue);box-shadow:0 0 0 3px rgba(220,38,38,.15);animation:breathe 2.6s ease-in-out infinite;flex:0 0 auto}
-@keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
-@media (prefers-reduced-motion: reduce){.lamp{animation:none}}
-.clock{font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:17px;font-weight:600;letter-spacing:.06em;color:var(--ink3);font-variant-numeric:tabular-nums;flex:0 0 auto}
+/* 제목 없이 상태 한 줄: 왼쪽 시계 ↔ 오른쪽 클라우드·관리자·테마 */
+.hdr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
+.clock{font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:19px;font-weight:600;letter-spacing:.06em;color:var(--ink2);font-variant-numeric:tabular-nums;flex:0 0 auto;line-height:1}
 /* header right group + admin lock */
 .hdr-r{display:flex;align-items:center;gap:7px;margin-left:auto;min-width:0}
-.hdr-top .logo{min-width:0}
-.hdr-top .logo span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .abadge{
   display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap;
   font-size:10.5px;font-weight:800;letter-spacing:-.01em;
@@ -112,7 +114,6 @@ h1,h2,h3,p{margin:0}
   .cbadge, .abadge{padding:4px 7px}
   .hdr-r{gap:6px}
 }
-@media (max-width:375px){ .clock{display:none} }
 
 /* admin PIN sheet */
 .pin-dots{display:flex;gap:9px;justify-content:center;margin:16px 0 4px;min-height:14px}
@@ -218,7 +219,13 @@ h1,h2,h3,p{margin:0}
 .pickrow .pc{flex:0 0 auto;font-size:10.5px;color:var(--ink3);font-weight:700;font-variant-numeric:tabular-nums}
 
 /* ---------- layout ---------- */
-main{padding:12px 14px 14px}
+/* 화면에서 유일하게 스크롤되는 영역 (헤더·하단 탭 바는 셸에 고정) */
+main{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  padding:12px 14px 14px;
+}
 .meter{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .m-cell{padding:11px 4px 10px;text-align:center;border-left:1px solid var(--line)}
 .m-cell:first-child{border-left:0}
@@ -471,9 +478,42 @@ input::placeholder,textarea::placeholder{color:var(--ph)}
 .catrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .catrow span{flex:1;font-size:13.5px;font-weight:700}
 
+/* ---------- 사용법 (guides) ---------- */
+.gtools{margin:2px 0 10px}
+.gsearch{
+  width:100%;min-height:46px;background:var(--in-bg);border:1px solid var(--in-bd);
+  border-radius:11px;padding:10px 13px;font-size:15px;font-weight:600;color:var(--in-ink);
+  -webkit-appearance:none;appearance:none;
+}
+.gsearch::placeholder{color:var(--ph);font-weight:600}
+.gcount{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 2px 9px}
+.gcount b{font-size:12.5px;font-weight:800;letter-spacing:.04em;color:var(--ink2)}
+.gcount span{font-size:11.5px;color:var(--ink3);font-weight:700;font-variant-numeric:tabular-nums}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:9px}
+.gcard.hide{display:none}
+.ghead{display:flex;align-items:flex-start;gap:8px;width:100%;background:none;border:0;text-align:left;padding:13px 12px 12px 14px;color:var(--ink)}
+.ghead:active{background:var(--surface2)}
+.gname{flex:1;min-width:0}
+.gtitle{font-size:15.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3;word-break:break-word}
+.gmeta{margin-top:5px;font-size:11.5px;color:var(--ink3);font-weight:700;word-break:break-word}
+.gmeta .cat{color:var(--brand-text)}
+.gprev{
+  margin:0 12px 12px 14px;font-size:12.5px;line-height:1.5;color:var(--ink2);white-space:pre-line;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.gcard.open .gprev{display:none}
+.gcard.open .ghead{padding-bottom:9px}
+.gopen{display:none;padding:0 12px 12px 14px}
+.gcard.open .gopen{display:block}
+.gphoto{display:block;width:100%;max-height:340px;object-fit:contain;background:var(--surface2);border:1px solid var(--line);border-radius:10px;margin:0 0 11px}
+.gbody{font-size:13.5px;line-height:1.7;color:var(--ink);white-space:pre-line;word-break:break-word}
+.gact{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line2)}
+.gempty{margin:22px 0;text-align:center;color:var(--ink3);font-size:13.5px;line-height:1.7;padding:0 6px}
+.gempty b{display:block;color:var(--ink2);font-size:14.5px;margin-bottom:4px}
+
 /* ---------- tabs ---------- */
 .tabs{
-  position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:2px;
+  position:relative;flex:0 0 auto;z-index:30;display:flex;gap:2px;
   background:var(--surface);border-top:1px solid var(--line);
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));
 }
@@ -534,7 +574,6 @@ body.modal-on .toast.on{transform:translateX(-50%) translateY(0)}
 .cbadge.busy{color:var(--brand-text);border-color:var(--brand-line);background:var(--brand-soft)}
 .cbadge.off{color:var(--warn-ink);border-color:var(--line2);background:var(--surface2)}
 .acts2 .btn.selbtn{flex:0 0 auto;padding:0 12px;font-size:13.5px}
-body.selmode{padding-bottom:calc(126px + env(safe-area-inset-bottom))}
 body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
 .cchk{
   flex:0 0 auto;width:28px;height:28px;border-radius:8px;
@@ -544,7 +583,7 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
 .card.sel{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
 .card.sel .cchk{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
 .selbar{
-  position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:28;
+  position:relative;flex:0 0 auto;z-index:28;
   display:flex;align-items:center;gap:6px;flex-wrap:wrap;
   background:var(--surface);border-top:1px solid var(--brand);
   padding:8px 12px;box-shadow:0 -8px 22px rgba(15,23,42,.12);
@@ -556,21 +595,20 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
 
 /* ---------- wide ---------- */
 @media (min-width:720px){
-  body{padding-bottom:90px}
   main{padding:16px 20px 20px}
   .hdr{padding-left:20px;padding-right:20px;padding-top:14px}
   .grp-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .card + .card{margin-top:0}
   .card{display:flex;flex-direction:column}
   .more{margin-top:auto}
-  .tabs{max-width:1000px;left:50%;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}
+  .tabs{border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0}
   .sheet-box{left:50%;right:auto;bottom:auto;top:50%;translate:-50% -50%;width:460px;border-radius:18px;max-height:88vh}
   .m-cell b{font-size:32px}
   .cal{max-width:640px;margin:0 auto}
   .cal-cell{min-height:62px}
   .cal-cell .d{font-size:14px}
   .ho-text{min-height:340px}
-  .selbar{max-width:1000px;left:50%;transform:translateX(-50%);border:1px solid var(--brand);border-radius:12px;bottom:96px}
+  .selbar{border:1px solid var(--brand);border-bottom:0;border-radius:12px 12px 0 0}
 }
 </style>
 </head>
@@ -578,17 +616,17 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
 <div class="app">
   <header class="hdr">
     <div class="hdr-top">
-      <div class="logo"><span class="lamp" aria-hidden="true"></span><span>방송부 장비 체크</span></div>
+      <div class="clock" id="clock">--:--</div>
       <div class="hdr-r">
         <button class="cbadge" id="cbadge" data-act="cloudSheet" title="클라우드 저장 상태">☁️ 연결 중</button>
         <button class="abadge" id="abadge" data-act="adminTap" title="관리자 PIN으로 잠금 해제">🔒 관리자</button>
         <button class="tbtn" id="tbtn" data-act="theme" title="다크 모드로 보기" aria-label="테마 바꾸기" aria-pressed="false">🌙</button>
-        <div class="clock" id="clock">--:--</div>
       </div>
     </div>
     <div class="ctx" id="ctx" aria-label="관리 범위 선택"></div>
   </header>
   <main id="main"></main>
+  <div id="selbar"></div>
   <nav class="tabs" id="tabs"></nav>
 </div>
 <div class="modal" id="modal"></div>
@@ -602,7 +640,7 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
 /* ============ storage ============ */
 var K = {
   cats:'jbs:cats', people:'jbs:people', items:'jbs:items', events:'jbs:events',
-  active:'jbs:active', hist:'jbs:handovers', mode:'jbs:mode',
+  active:'jbs:active', hist:'jbs:handovers', mode:'jbs:mode', guides:'jbs:guides',
   chk:function(ev,it){ return 'jbs:chk:'+ev+':'+it; },
   tt:function(ev){ return 'jbs:tt:'+ev; }
 };
@@ -626,6 +664,7 @@ var mode = {kind:'all'};
 var view = {
   tab:'check', cat:'all', st:'all', owner:'all', pfilter:'all', mgmt:'items',
   open:{}, edit:null, pickMode:'all', sub:'tt', ttEdit:null,
+  gcat:'all', gq:'', gOpen:{}, gEdit:null,
   cal:{y:0, m:0, sel:''}
 };
 
@@ -653,6 +692,7 @@ function setAdmin(on){
   if(!ADMIN.on){
     if(view.tab==='mgmt') view.tab = 'check';
     view.edit = null; view.ttEdit = null; view.selMode = false; view.sel = {};
+    view.gEdit = null; draftPhoto = null;
   }
   render();
 }
@@ -844,6 +884,13 @@ function boot(){
     LS.set(K.active, S.active);
   }
   mode.kind = (LS.get(K.mode, 'all')==='event' && S.events.length) ? 'event' : 'all';
+  /* 사용법 탭이 비지 않게 기본 예시 2개를 이 기기에만 깔아 둔다.
+     클라우드에는 올리지 않으므로 방의 기존 데이터는 그대로다 (관리자가 저장하면 그때 같이 공유됨) */
+  var hasGuides = null;
+  try{ hasGuides = localStorage.getItem(K.guides); }catch(e){}
+  if(hasGuides === null){
+    try{ localStorage.setItem(K.guides, JSON.stringify(exampleGuides())); }catch(e){}
+  }
 }
 function saveMode(){ LS.set(K.mode, mode.kind); }
 function scopeId(){ return mode.kind==='event' ? (S.active || ALL) : ALL; }
@@ -1019,7 +1066,8 @@ function canon(v){
 /* 이 기기의 상태를 하나의 문서로 */
 function snapLocal(){
   var doc = {v:2, cats:clone(S.cats), people:clone(S.people), items:clone(S.items), events:clone(S.events),
-             hist:clone(LS.get(K.hist, [])), tt:{}, chk:{}, pin:adminPin()};
+             hist:clone(LS.get(K.hist, [])), guides:clone(LS.get(K.guides, [])),
+             tt:{}, chk:{}, pin:adminPin()};
   try{
     for(var i=0;i<localStorage.length;i++){
       var k = localStorage.key(i);
@@ -1054,6 +1102,10 @@ function applyDoc(doc){
     LS.set(K.cats, S.cats); LS.set(K.people, S.people); LS.set(K.items, S.items);
     LS.set(K.events, S.events); LS.set(K.active, S.active);
     LS.set(K.hist, Array.isArray(doc.hist) ? doc.hist : []);
+    /* 사용법: 클라우드 문서에 guides가 없으면 이 기기의 예시를 그대로 둔다 */
+    if(Object.prototype.hasOwnProperty.call(doc, 'guides')){
+      LS.set(K.guides, Array.isArray(doc.guides) ? doc.guides : []);
+    }
     try{
       Object.keys(localStorage).forEach(function(k){
         if(k.indexOf('jbs:chk:')===0 || k.indexOf('jbs:tt:')===0) localStorage.removeItem(k);
@@ -1144,6 +1196,7 @@ function mergeDoc(base, mine, theirs){
     items: mergeArr(base.items, mine.items, theirs.items),
     events: mergeArr(base.events, mine.events, theirs.events),
     hist: mergeArr(base.hist, mine.hist, theirs.hist),
+    guides: mergeArr(base.guides, mine.guides, theirs.guides),
     tt: mergeMap(base.tt, mine.tt, theirs.tt),
     chk: mergeChk(base.chk, mine.chk, theirs.chk)
   };
@@ -1633,7 +1686,7 @@ var TABS = [
   {id:'check', label:'체크', path:'<path d="M4 6.5h8.5M4 12h8.5M4 17.5h4.5"/><path d="M14.5 17l2.2 2.2 4-4.4"/>'},
   {id:'cal', label:'캘린더', path:'<rect x="3.4" y="5" width="17.2" height="15.4" rx="3"/><path d="M8 3.2v3.6M16 3.2v3.6M3.4 10.2h17.2"/>'},
   {id:'people', label:'담당자', path:'<circle cx="9" cy="8" r="3.1"/><path d="M3.2 19.6c0-3.2 2.6-5.8 5.8-5.8s5.8 2.6 5.8 5.8"/><circle cx="17.2" cy="9.2" r="2.4"/><path d="M17.4 14.4c2.2.2 3.6 1.8 3.6 4"/>'},
-  {id:'handoff', label:'인수인계', path:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.7M8.2 13.1l7.6 3.7"/>'},
+  {id:'handoff', label:'사용법', path:'<path d="M12 6.3C10.5 5 8.6 4.4 6.3 4.4c-.9 0-1.7.1-2.5.3v13.5c.8-.2 1.6-.3 2.5-.3 2.3 0 4.2.6 5.7 1.9"/><path d="M12 6.3c1.5-1.3 3.4-1.9 5.7-1.9.9 0 1.7.1 2.5.3v13.5c-.8-.2-1.6-.3-2.5-.3-2.3 0-4.2.6-5.7 1.9"/><path d="M12 6.3v13.5"/>'},
   {id:'mgmt', label:'관리', path:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1" fill="var(--surface)"/><circle cx="15.5" cy="12" r="2.1" fill="var(--surface)"/><circle cx="7.5" cy="17" r="2.1" fill="var(--surface)"/>'}
 ];
 function visibleTabs(){
@@ -1924,8 +1977,15 @@ function renderCheck(){
           '<button class="sm" data-act="include" data-id="'+it.id+'">다시 넣기</button></div>';
       }).join('')+'</details>';
   }
-  main.innerHTML = h + selBarHTML();
+  main.innerHTML = h;
   wireMemos();
+}
+/* 선택 모드 하단 바는 main 밖(셸의 탭 위)에 붙인다 — 스크롤해도 같이 굴러가지 않게 */
+function syncSelBar(){
+  var box = document.getElementById('selbar');
+  if(!box) return;
+  var html = (view.tab==='check') ? selBarHTML() : '';
+  if(box.innerHTML !== html) box.innerHTML = html;
 }
 /* 현재 필터에 보이는 장비 목록 */
 function filteredList(){
@@ -2125,82 +2185,202 @@ function recText(r){
   if(r.memo){ L.push(''); L.push('현장 메모: ' + r.memo); }
   return L.join('\n');
 }
-function problemRowsHTML(){
-  var bad = includedFor().filter(function(it){ return getChk(it.id).pre==='bad'; });
-  var miss = includedFor().filter(function(it){ return getChk(it.id).post==='missing'; });
-  var h = '';
-  bad.forEach(function(it){
-    var c = getChk(it.id);
-    var note = [c.tags.join(', '), c.memo].filter(Boolean).join(' / ');
-    h += '<div class="prow"><span class="st">이상</span><span class="pn">'+esc(it.name)+(note?'<span style="font-weight:600;color:var(--ink3)"> · '+esc(note)+'</span>':'')+'</span>'+
-      '<span class="po">'+esc(pname(c.owner))+'</span></div>';
-  });
-  miss.forEach(function(it){
-    var c = getChk(it.id);
-    h += '<div class="prow"><span class="st miss">미반납</span><span class="pn">'+esc(it.name)+'</span>'+
-      '<span class="po">'+esc(pname(c.owner))+'</span></div>';
-  });
-  if(!h) h = '<div class="empty" style="margin:12px 0"><b>지금은 문제 있는 장비가 없어요</b>이상·미반납이 생기면 여기에 바로 뜹니다.</div>';
-  return h;
+/* ============ 사용법 (guides) ============
+   관리자(🔓)만 등록·수정·삭제하고, 부원은 읽기만. 데이터는 jbs_gear_state 의 guides 배열로
+   클라우드 방에 함께 저장된다(3-way 병합). 사진은 기존 위치 사진 파이프라인을 그대로 쓰되
+   키를 'guide:<id>' 로 두어 클라우드 jbs_gear_photos 에도 같이 올라간다. */
+function guidesAll(){
+  var a = LS.get(K.guides, []);
+  if(!Array.isArray(a)) return [];
+  return a.filter(function(g){ return g && typeof g === 'object' && g.id; });
 }
-function renderHandoff(){
+function guideSave(arr){ LS.set(K.guides, arr); }
+function guideById(id){ return guidesAll().filter(function(g){ return g.id===id; })[0] || null; }
+function guidePhotoKey(id){ return 'guide:'+id; }
+function guideItemOf(g){ return (g && g.itemId) ? itemById(g.itemId) : null; }
+function guideCatOf(g){ var it = guideItemOf(g); return it ? it.cat : ''; }
+function guideCatName(catId){
+  var c = S.cats.filter(function(x){ return x.id===catId; })[0];
+  return c ? c.name : '기타';
+}
+function guideStamp(g){
+  if(!g || !g.at) return '';
+  var d = new Date(g.at);
+  if(isNaN(d.getTime())) return '';
+  return (d.getMonth()+1)+'/'+d.getDate();
+}
+function guideMeta(g){
+  var it = guideItemOf(g);
+  var bits = it ? [guideCatName(it.cat), it.name] : ['공통', '장비 무관'];
+  var s = bits.join(' · ');
+  var st = guideStamp(g);
+  return st ? (s + ' · ' + st) : s;
+}
+function guideMatches(g, q){
+  if(!q) return true;
+  var hay = ((g.title||'') + ' ' + (g.body||'') + ' ' + guideMeta(g)).toLowerCase();
+  return hay.indexOf(q.toLowerCase()) >= 0;
+}
+/* 기본 예시: 실무에서 바로 쓰는 짧은 2개 (장비 이름으로 연결, 없으면 공통) */
+function exampleGuides(){
+  function findItem(part){
+    var key = part.replace(/\s+/g, '');
+    var hit = S.items.filter(function(it){ return (it.name||'').replace(/\s+/g, '').indexOf(key) >= 0; })[0];
+    return hit ? hit.id : '';
+  }
+  var now = new Date().toISOString();
+  return [
+    {id:'g-x32-power', itemId:findItem('X32'), at:now, title:'X32 믹서 전원·송출 켜는 순서',
+     body:'1. 콘솔 뒤 전원 스위치를 켜고 LCD 부팅(20초쯤)을 기다립니다.\n' +
+          '2. X32 프로듀서를 켜고 페이더·미터가 정상인지 봅니다.\n' +
+          '3. 무대 무선 수신기 전원을 켜고 배터리 잔량을 확인합니다.\n' +
+          '4. 앰프(스피커)는 콘솔이 다 켜진 뒤 마지막에 켭니다. (팝 노이즈 방지)\n' +
+          '5. 송출 PC에서 OBS를 열고 Mix Bus 9·10 레벨이 -12 ~ -6 dB 인지 확인합니다.\n' +
+          '6. 끌 때는 반대 순서: 앰프 OFF → 콘솔 OFF.'},
+    {id:'g-wireless-ch', itemId:findItem('무선마이크'), at:now, title:'무선마이크 채널 맞추기',
+     body:'1. 수신기 채널과 마이크 채널 번호를 같게 맞춥니다. (예: 1번 마이크 → CH 1)\n' +
+          '2. 수신기 볼륨은 12시에 두고, 음량은 콘솔 게인으로 맞춥니다.\n' +
+          '3. 마이크를 켜고 "하나, 둘, 셋" 테스트 → 콘솔 미터 -18 dB 근처.\n' +
+          '4. 쓰고 나면 배터리를 빼서 충전함에 넣습니다.\n' +
+          '5. 세트 번호와 담당 이름은 케이스 라벨에 적어 둡니다.'}
+  ];
+}
+function guideFormHTML(g){
+  var isNew = !g || !g.id;
+  var gid = isNew ? '' : g.id;
+  var cur = isNew ? ((view.gEdit && view.gEdit.itemId) || '') : (g.itemId || '');
+  var photo = isNew ? (draftPhoto || '') : photoOf(guidePhotoKey(gid));
+  var itemOpts = '<option value="">공통 (장비 무관)</option>' + S.items.map(function(it){
+    return '<option value="'+it.id+'"'+(cur===it.id?' selected':'')+'>'+esc(it.name)+'</option>';
+  }).join('');
+  return '<form class="editform" data-form="guide" data-id="'+esc(gid)+'">'+
+    '<label class="field"><span>제목</span><input name="title" value="'+esc(isNew?'':(g.title||''))+'" placeholder="예) X32 믹서 전원·송출 켜는 순서" required></label>'+
+    '<label class="field"><span>관련 장비 (선택)</span><select name="itemId">'+itemOpts+'</select></label>'+
+    '<label class="field"><span>사용법</span><textarea class="memo" name="body" rows="6" placeholder="1. 콘솔 전원을 켜고...&#10;2. ..." required>'+esc(isNew?'':(g.body||''))+'</textarea></label>'+
+    '<div class="field"><span>참고 사진 (선택)</span><div class="formphoto" id="formPhoto">'+
+      (photo ? '<img src="'+photo+'" alt="참고 사진">' : '<div class="none">📷 아직 사진 없음 — 아래 버튼으로 촬영·선택</div>')+
+    '</div>'+
+    '<div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-act="gPhoto">📷 사진 넣기</button>'+
+      (photo ? '<button type="button" class="btn ghost" data-act="gPhotoClear">사진 빼기</button>' : '')+
+    '</div></div>'+
+    '<div class="btnrow"><button type="button" class="btn ghost" data-act="gCancel">취소</button>'+
+    '<button class="btn primary" type="submit">저장</button></div>'+
+  '</form>';
+}
+function guideCardHTML(g){
+  if(view.gEdit && view.gEdit.id===g.id) return guideFormHTML(g);
+  var open = !!view.gOpen[g.id];
+  var it = guideItemOf(g);
+  var photo = photoOf(guidePhotoKey(g.id));
+  var q = (view.gq || '').trim();
+  var body = g.body || '';
+  var hidden = !guideMatches(g, q);
+  var meta = it
+    ? '<span class="cat">'+esc(guideCatName(it.cat))+'</span> · '+esc(it.name)
+    : '<span class="cat">공통</span> · 장비 무관';
+  var st = guideStamp(g);
+  if(st) meta += ' · '+esc(st);
+  if(photo) meta = '📷 ' + meta;
+  return '<article class="gcard'+(open?' open':'')+(hidden?' hide':'')+'" data-gcard="'+esc(g.id)+'" data-gsearch="'+esc(((g.title||'')+' '+body+' '+guideMeta(g)).toLowerCase())+'">'+
+    '<button class="ghead" data-act="gToggle" data-id="'+esc(g.id)+'" aria-expanded="'+(open?'true':'false')+'">'+
+      '<div class="gname"><h3 class="gtitle">'+esc(g.title||'(제목 없음)')+'</h3>'+
+      '<div class="gmeta">'+meta+'</div></div>'+
+      '<span class="chev" aria-hidden="true">'+(open?'−':'+')+'</span>'+
+    '</button>'+
+    '<div class="gprev">'+esc(body.slice(0,160))+'</div>'+
+    '<div class="gopen">'+
+      (photo ? '<img class="gphoto" src="'+photo+'" alt="'+esc(g.title||'참고 사진')+'">' : '')+
+      '<div class="gbody">'+esc(body)+'</div>'+
+      (isAdmin() ? '<div class="gact"><button class="sm" data-act="editGuide" data-id="'+esc(g.id)+'">수정</button>'+
+        '<button class="sm danger" data-act="delGuide" data-id="'+esc(g.id)+'">삭제</button></div>' : '')+
+    '</div>'+
+  '</article>';
+}
+function renderGuides(){
+  if(!isAdmin()) view.gEdit = null;
   var main = document.getElementById('main');
-  var st = stats();
-  var ev = activeEvent();
-  var hist = LS.get(K.hist, []);
+  var all = guidesAll();
   var h = '';
 
-  h += '<section class="sect"><h2>지금 상태 · '+esc(scopeLabel())+'</h2>'+
-    '<div class="ptot">'+
-      '<div class="box"><span>미반납</span><b style="color:'+(st.miss?'var(--bad-ink)':'var(--ink3)')+'">'+st.miss+'</b></div>'+
-      '<div class="box"><span>이상</span><b style="color:'+(st.bad?'var(--bad-ink)':'var(--ink3)')+'">'+st.bad+'</b></div>'+
-      '<div class="box"><span>미점검</span><b>'+st.none+'</b></div>'+
-    '</div>'+
-    '<div class="problems">'+problemRowsHTML()+'</div>'+
-    '<div class="btnrow"><button class="btn primary wide" data-act="copy">현재 현황 복사</button>'+
-      '<button class="btn wide" data-act="dlTxt">.txt 저장</button></div>'+
-  '</section>';
-
-  h += '<section class="sect"><h2>인수인계 기록 남기기</h2>'+
-    '<form class="hform" data-form="handover" autocomplete="off">'+
-      '<div class="fgrid">'+
-        '<label class="field"><span>인계자 (넘기는 사람)</span><input name="from" placeholder="예) 김은성" required></label>'+
-        '<label class="field"><span>인수자 (받는 사람)</span><input name="to" placeholder="예) 박OO" required></label>'+
-      '</div>'+
-      '<label class="field"><span>인계 일시</span><input name="at" type="datetime-local" value="'+nowInput()+'"></label>'+
-      '<label class="field"><span>현장 전달 메모</span>'+
-        '<textarea class="memo" name="memo" rows="3" placeholder="예) 무전기 3번 충전 중, HDMI 10m 1개 접촉 불량"></textarea></label>'+
-      '<button class="btn primary" type="submit" style="width:100%">인수인계 완료 기록</button>'+
-    '</form>'+
-  '</section>';
-
-  h += '<section class="sect"><h2>인수인계 이력 '+hist.length+'건</h2>';
-  if(!hist.length){
-    h += '<div class="empty"><b>아직 기록이 없어요</b>행사 끝나고 인계할 때 위에서 한 번 저장해 두면, 다음 사람에게 그대로 넘어갑니다.</div>';
-  } else {
-    h += hist.map(function(r){
-      var e = evById(r.eventId);
-      return '<div class="rec">'+
-        '<div class="rec-top"><span>'+esc(e?e.name:(r.eventName||'행사'))+'</span><span>'+esc(fmtDT(new Date(r.at)))+'</span></div>'+
-        '<div class="rec-who">'+esc(r.from||'-')+'<em>→</em>'+esc(r.to||'-')+'</div>'+
-        '<div class="rec-meta">점검 '+r.pre+'/'+r.total+' · 반납 '+r.post+'/'+r.total+' · 이상 '+(r.bad||[]).length+' · 미반납 '+(r.miss||[]).length+'</div>'+
-        (r.memo ? '<div class="rec-memo">'+esc(r.memo)+'</div>' : '')+
-        '<div class="rec-act"><button class="sm" data-act="copyRec" data-id="'+r.id+'">텍스트 복사</button>'+
-          (isAdmin()?'<button class="sm danger" data-act="delRec" data-id="'+r.id+'">삭제</button>':'')+'</div>'+
-      '</div>';
-    }).join('');
+  if(view.gEdit){
+    var eg = view.gEdit.id ? guideById(view.gEdit.id) : null;
+    if(!view.gEdit.id || !eg) h += '<div class="cardform" style="margin-bottom:12px">'+guideFormHTML(eg)+'</div>';
   }
-  h += '</section>';
 
-  h += '<section class="sect"><h2>전체 현황 텍스트</h2>'+
-    '<details class="excl" open><summary>카톡·밴드에 붙여넣을 글 보기</summary>'+
-      '<textarea class="ho-text" id="hoText" spellcheck="false" style="margin-bottom:12px">'+esc(handoffText())+'</textarea>'+
-    '</details>'+
-    '<p class="tip">복사가 안 되면 위 글을 길게 눌러 직접 선택해 복사하세요.</p>'+
-  '</section>';
+  if(isAdmin() && !(view.gEdit && !view.gEdit.id)){
+    h += '<button class="btn primary" style="width:100%;margin:0 0 12px" data-act="newGuide">＋ 사용법 추가</button>';
+  }
+
+  h += '<div class="gtools"><input class="gsearch" id="gq" type="search" value="'+esc(view.gq||'')+'" '+
+    'placeholder="🔍 사용법 검색 (예: X32, 무선마이크)" aria-label="사용법 검색" autocomplete="off" spellcheck="false"></div>';
+
+  h += '<div class="chips wrap" style="margin-top:10px">'+
+    '<button class="chip'+(view.gcat==='all'?' on':'')+'" data-act="gCat" data-id="all">전체 <span class="n">'+all.length+'</span></button>';
+  S.cats.forEach(function(c){
+    var n = all.filter(function(g){ return guideCatOf(g)===c.id; }).length;
+    if(!n) return;
+    h += '<button class="chip'+(view.gcat===c.id?' on':'')+'" data-act="gCat" data-id="'+c.id+'">'+esc(c.name)+' <span class="n">'+n+'</span></button>';
+  });
+  var nNone = all.filter(function(g){ return !guideItemOf(g); }).length;
+  if(nNone) h += '<button class="chip'+(view.gcat==='none'?' on':'')+'" data-act="gCat" data-id="none">공통 <span class="n">'+nNone+'</span></button>';
+  h += '</div>';
+
+  var shown = all.filter(function(g){
+    if(view.gcat==='all') return true;
+    if(view.gcat==='none') return !guideItemOf(g);
+    return guideCatOf(g)===view.gcat;
+  });
+
+  h += '<div class="gcount"><b>📖 장비 사용법</b><span><b id="gcountN" style="font-size:11.5px;color:inherit">'+shown.length+'</b> / '+all.length+'개</span></div>';
+
+  if(!all.length){
+    h += '<div class="gempty"><b>아직 등록된 사용법이 없어요</b>'+
+      (isAdmin() ? '＋ 사용법 추가로 “X32 켜는 순서”처럼 적어 두면 부원들 폰에서 바로 보입니다.'
+                 : '관리자가 사용법을 올리면 여기서 바로 볼 수 있어요.')+'</div>';
+    if(isAdmin()) h += '<button class="btn ghost" style="width:100%" data-act="seedGuides">기본 예시 2개로 시작하기</button>';
+  } else if(!shown.length){
+    h += '<div class="gempty"><b>이 분류에는 사용법이 없어요</b>다른 분류를 눌러 보세요.</div>';
+  } else {
+    h += '<div class="gwrap" id="gwrap">'+shown.map(guideCardHTML).join('')+'</div>';
+    h += '<div class="gempty" id="gNoRes" style="display:none"><b>검색 결과가 없어요</b>다른 말로 찾아보거나 검색어를 지워 보세요.</div>';
+  }
+  h += '<p class="tip">'+(isAdmin()
+      ? '관리자만 추가·수정할 수 있어요. 저장하면 클라우드 방에 올라가 부원 모두에게 같이 보입니다.'
+      : '관리자가 올린 사용법을 모두 같이 봅니다. 고칠 내용은 방송부 관리자에게 말해 주세요.')+'</p>';
 
   main.innerHTML = h;
-  wireMemos();
+  wireGuideSearch();
+}
+function wireGuideSearch(){
+  var q = document.getElementById('gq');
+  if(!q) return;
+  var t = null;
+  q.addEventListener('input', function(){
+    view.gq = q.value;
+    clearTimeout(t);
+    t = setTimeout(applyGuideFilter, 110);
+  });
+  q.addEventListener('keydown', function(e){
+    if(e.key==='Enter'){ e.preventDefault(); applyGuideFilter(); q.blur(); }
+  });
+  applyGuideFilter();
+}
+function applyGuideFilter(){
+  var q = (view.gq || '').trim().toLowerCase();
+  var cards = document.querySelectorAll('[data-gcard]');
+  var n = 0;
+  Array.prototype.forEach.call(cards, function(el){
+    var hay = el.getAttribute('data-gsearch') || '';
+    var on = !q || hay.indexOf(q) >= 0;
+    el.classList.toggle('hide', !on);
+    if(on) n++;
+  });
+  var cnt = document.getElementById('gcountN');
+  if(cnt) cnt.textContent = n;
+  var wrap = document.getElementById('gwrap');
+  var no = document.getElementById('gNoRes');
+  if(no) no.style.display = (cards.length && !n) ? 'block' : 'none';
+  if(wrap) wrap.style.display = (cards.length && !n) ? 'none' : '';
 }
 
 /* ============ calendar ============ */
@@ -2442,6 +2622,7 @@ function renderMgmt(){
       '<div class="kv"><span>장비 / 행사 / 담당자</span><b>'+S.items.length+' / '+S.events.length+' / '+S.people.length+'</b></div>'+
       '<div class="kv"><span>점검 · 반납</span><b>'+st.pre+'/'+st.total+' · '+st.post+'/'+st.total+'</b></div>'+
       '<div class="kv"><span>인수인계 기록</span><b>'+LS.get(K.hist,[]).length+'건</b></div>'+
+      '<div class="kv"><span>사용법</span><b>'+guidesAll().length+'개</b></div>'+
       '<div class="kv"><span>타임테이블</span><b>'+(mode.kind==='event' ? (ttOf().length+'개 · 진행 '+ttOf().filter(function(r){ return r.done; }).length) : '행사를 열면 관리')+'</b></div>'+
       '<div class="kv"><span>위치 사진</span><b>'+Object.keys(IMG.all()).length+'장</b></div>'+
       '<div class="kv"><span>저장 위치</span><b>이 기기 + 클라우드</b></div>'+
@@ -2471,6 +2652,20 @@ function renderMgmt(){
         '<button class="btn primary" type="submit" style="width:100%">비밀번호 변경</button>'+
       '</form>'+
       '</div></div>';
+    h += '<div class="sect"><h2>인수인계 · 현황 텍스트</h2><div class="databox">'+
+      '<p>하단 「사용법」 탭으로 바뀌어 인수인계 화면은 없앴어요. 지난 인수인계 기록과 현황 텍스트는 여기서 꺼내 쓸 수 있습니다.</p>'+
+      '<div class="btnrow"><button class="btn" data-act="copy">현황 텍스트 복사</button>'+
+      '<button class="btn" data-act="dlTxt">.txt 저장</button></div>'+
+      (function(){
+        var hs = LS.get(K.hist, []);
+        if(!hs.length) return '';
+        return '<details class="excl" style="margin-top:12px"><summary>지난 인수인계 기록 '+hs.length+'건</summary>'+
+          hs.slice(0, 20).map(function(r){
+            return '<div class="row-item"><span>'+esc(fmtDT(new Date(r.at)))+' · '+esc((r.from||'-')+' → '+(r.to||'-'))+'</span>'+
+              '<button class="sm" data-act="copyRec" data-id="'+esc(r.id)+'">복사</button></div>';
+          }).join('')+'</details>';
+      })()+
+      '</div></div>';
     h += '<div class="sect"><h2>초기화</h2><div class="databox">'+
       '<p>장비·행사·체크 기록·위치 사진을 모두 지우고 기본 프리셋으로 되돌립니다. 되돌릴 수 없으니 먼저 JSON 백업을 받아 두세요. (사진은 백업 파일에 포함되지 않습니다)</p>'+
       '<button class="btn danger" style="width:100%" data-act="wipe">전체 초기화</button></div></div>';
@@ -2489,11 +2684,18 @@ function render(){
   if(view.tab==='check') renderCheck();
   else if(view.tab==='cal') renderCalendar();
   else if(view.tab==='people') renderPeople();
-  else if(view.tab==='handoff') renderHandoff();
+  else if(view.tab==='handoff') renderGuides();
   else renderMgmt();
   renderTabs();
+  syncSelBar();
   document.body.classList.toggle('adminmode', isAdmin());
   document.body.classList.toggle('selmode', !!(isAdmin() && view.selMode && view.tab==='check' && !(mode.kind==='event' && view.sub==='tt')));
+}
+
+/* 문서가 아니라 앱 셸 안의 main 이 스크롤된다 — 화면 전환 때 본문 맨 위로 */
+function topScroll(){
+  var m = document.getElementById('main');
+  if(m) m.scrollTop = 0;
 }
 
 /* ============ actions ============ */
@@ -2501,7 +2703,7 @@ function setTab(id){
   view.tab = id;
   view.edit = null;
   render();
-  window.scrollTo(0,0);
+  topScroll();
 }
 function cyclePre(id){
   var c = getChk(id);
@@ -2547,7 +2749,7 @@ function openEvent(id){
   view.tab = 'check';
   view.sub = 'tt'; view.ttEdit = null;   /* 행사를 열면 타임테이블을 먼저 */
   render();
-  window.scrollTo(0,0);
+  topScroll();
 }
 
 /* ---- location & photo ---- */
@@ -2781,7 +2983,7 @@ function exportJSON(){
   var data = {
     app:'jbs-gear-check', version:3, exportedAt:new Date().toISOString(), mode:mode.kind,
     active:S.active, cats:S.cats, people:S.people, items:S.items, events:S.events,
-    checks:checks, timetables:timetables, handovers:LS.get(K.hist, [])
+    checks:checks, timetables:timetables, handovers:LS.get(K.hist, []), guides:guidesAll()
   };
   var ok = download('방송부_장비체크_백업_'+fmtDT(new Date()).replace(/[: ]/g,'-')+'.json', JSON.stringify(data,null,2), 'application/json');
   toast(ok ? 'JSON 백업 파일을 만들었어요' : '백업 파일을 만들지 못했어요');
@@ -2842,7 +3044,7 @@ function handleForm(f){
     view.edit = null; view.open = {}; view.st = 'all'; view.sub = 'tt'; view.ttEdit = null;
     closeModal();
     render();
-    window.scrollTo(0,0);
+    topScroll();
     toast(picks ? ('행사를 만들고 장비 '+picks.length+'개를 담았어요') : '행사를 만들었어요');
   }
 
@@ -2898,6 +3100,36 @@ function handleForm(f){
     }
     LS.set(K.cats, S.cats);
     view.edit = null; render(); toast(id?'카테고리를 수정했어요':'카테고리를 추가했어요');
+  }
+
+  if(kind==='guide'){
+    var gTitle = val('title');
+    if(!gTitle){ toast('제목을 먼저 넣어 주세요'); return; }
+    var gBody = (fd.get('body') || '').toString().replace(/\r\n/g, '\n').trim();
+    if(!gBody){ toast('사용법 내용을 넣어 주세요'); return; }
+    var gItem = val('itemId');
+    var gArr = guidesAll();
+    var gNow = new Date().toISOString();
+    var gKey = id;
+    if(gKey){
+      var found = false;
+      gArr.forEach(function(g){ if(g.id===gKey){ g.title=gTitle; g.body=gBody; g.itemId=gItem; g.at=gNow; found = true; } });
+      if(!found){ gKey = ''; }
+    }
+    if(!gKey){
+      gKey = uid('g');
+      gArr.push({id:gKey, title:gTitle, body:gBody, itemId:gItem, at:gNow});
+    }
+    guideSave(gArr);
+    if(draftPhoto){
+      IMG.set(guidePhotoKey(gKey), draftPhoto);
+      draftPhoto = null;
+    }
+    view.gEdit = null; view.gOpen[gKey] = true;
+    render();
+    topScroll();
+    toast(id ? '사용법을 수정했어요' : '사용법을 등록했어요 — 부원 화면에도 곧 보입니다');
+    return;
   }
 
   if(kind==='pinChange'){
@@ -2964,6 +3196,7 @@ function onFile(e){
       S.active = (d.active && d.events.some(function(x){ return x.id===d.active; })) ? d.active : (d.events[0]?d.events[0].id:'');
       LS.set(K.cats,S.cats); LS.set(K.people,S.people); LS.set(K.items,S.items); LS.set(K.events,S.events); LS.set(K.active,S.active);
       if(Array.isArray(d.handovers)) LS.set(K.hist, d.handovers);
+      if(Array.isArray(d.guides)) LS.set(K.guides, d.guides);
       try{
         Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jbs:chk:')===0) localStorage.removeItem(k); });
       }catch(err){}
@@ -3005,7 +3238,8 @@ var ADMIN_ACTS = {
   newEventOn:1, newItem:1, editItem:1, delItem:1, newPerson:1, editPerson:1, delPerson:1,
   newCat:1, editCat:1, delCat:1, cancelEdit:1, excl:1, include:1, owner:1, resetOne:1,
   saveLoc:1, photoAdd:1, photoDel:1, photoForForm:1, photoClearDraft:1,
-  delRec:1, export:1, import:1, wipe:1
+  delRec:1, export:1, import:1, wipe:1,
+  newGuide:1, editGuide:1, delGuide:1, seedGuides:1, gPhoto:1, gPhotoClear:1
 };
 function onClick(e){
   var el = e.target.closest('[data-act]');
@@ -3060,13 +3294,13 @@ function onClick(e){
     case 'selDelete': delSelected(); break;
     case 'tab': setTab(id); break;
     case 'evSheet': eventSheet(); break;
-    case 'useAll': useAll(); render(); window.scrollTo(0,0); break;
-    case 'pickCtx': useEvent(id); render(); window.scrollTo(0,0); break;
-    case 'pickCtxAll': closeModal(); useAll(); render(); window.scrollTo(0,0); break;
+    case 'useAll': useAll(); render(); topScroll(); break;
+    case 'pickCtx': useEvent(id); render(); topScroll(); break;
+    case 'pickCtxAll': closeModal(); useAll(); render(); topScroll(); break;
     case 'newEventSheet': addEventSheet(id||''); break;
-    case 'newItemHere': view.tab='check'; view.edit={kind:'item', id:null}; draftPhoto=null; render(); window.scrollTo(0,0); break;
-    case 'subTab': view.sub = (v==='tt') ? 'tt' : 'gear'; view.ttEdit = null; view.edit = null; render(); window.scrollTo(0,0); break;
-    case 'newTT': view.ttEdit = {id:null}; render(); window.scrollTo(0,0); break;
+    case 'newItemHere': view.tab='check'; view.edit={kind:'item', id:null}; draftPhoto=null; render(); topScroll(); break;
+    case 'subTab': view.sub = (v==='tt') ? 'tt' : 'gear'; view.ttEdit = null; view.edit = null; render(); topScroll(); break;
+    case 'newTT': view.ttEdit = {id:null}; render(); topScroll(); break;
     case 'seedTT': {
       if(ttOf().length){ toast('이미 타임테이블이 있어요'); break; }
       setTT(scopeId(), seedTTRows());
@@ -3131,7 +3365,7 @@ function onClick(e){
     case 'pfilter': view.pfilter = id; render(); break;
     case 'ownerGo':
       view.owner = id; view.st='all'; view.cat='all'; view.tab='check';
-      render(); window.scrollTo(0,0); break;
+      render(); topScroll(); break;
     case 'selectAll': {
       var box = document.getElementById('copyBox');
       if(box){ box.focus(); box.select(); box.setSelectionRange(0, box.value.length); }
@@ -3164,11 +3398,57 @@ function onClick(e){
       break;
     }
     case 'theme': toggleTheme(); break;
-    case 'goPeople': view.tab='people'; render(); window.scrollTo(0,0); break;
+
+    /* 사용법 */
+    case 'gToggle': {
+      view.gOpen[id] = !view.gOpen[id];
+      render();
+      break;
+    }
+    case 'gCat': view.gcat = id || 'all'; render(); break;
+    case 'newGuide': view.gEdit = {id:null}; draftPhoto = null; render(); topScroll(); break;
+    case 'editGuide': view.gEdit = {id:id}; draftPhoto = null; view.gOpen[id] = true; render(); break;
+    case 'gCancel': view.gEdit = null; draftPhoto = null; render(); break;
+    case 'gPhoto': photoPending = {draft:true}; document.getElementById('photoIn').click(); break;
+    case 'gPhotoClear': {
+      var gid0 = view.gEdit && view.gEdit.id;
+      if(gid0 && photoOf(guidePhotoKey(gid0))){
+        confirmBox('참고 사진 빼기', '이 사용법의 참고 사진을 지웁니다.', '지우기', function(){
+          IMG.del(guidePhotoKey(gid0)).then(function(){ render(); toast('사진을 지웠어요'); });
+        });
+      } else {
+        draftPhoto = null;
+        var pbox = document.getElementById('formPhoto');
+        if(pbox) pbox.innerHTML = '<div class="none">📷 아직 사진 없음 — 아래 버튼으로 촬영·선택</div>';
+      }
+      break;
+    }
+    case 'delGuide': {
+      var g0 = guideById(id);
+      if(!g0) break;
+      confirmBox('사용법 삭제', '“'+(g0.title||'사용법')+'” 항목을 지웁니다.\n부원 화면에서도 같이 사라집니다.', '삭제', function(){
+        guideSave(guidesAll().filter(function(x){ return x.id!==id; }));
+        if(photoOf(guidePhotoKey(id))) IMG.del(guidePhotoKey(id));
+        delete view.gOpen[id];
+        if(view.gEdit && view.gEdit.id===id) view.gEdit = null;
+        render();
+        toast('사용법을 지웠어요');
+      });
+      break;
+    }
+    case 'seedGuides': {
+      if(guidesAll().length){ toast('이미 등록된 사용법이 있어요'); break; }
+      guideSave(exampleGuides());
+      render();
+      toast('예시 사용법 2개를 넣었어요 — 내용을 고쳐 쓰세요');
+      break;
+    }
+
+    case 'goPeople': view.tab='people'; render(); topScroll(); break;
     case 'mgmt': view.mgmt = id; view.edit=null; render(); break;
     case 'newEvent': view.edit = {kind:'event', id:null}; render(); break;
     case 'editEvent': view.edit = {kind:'event', id:id}; render(); break;
-    case 'editEventFromCal': view.tab='mgmt'; view.mgmt='events'; view.edit={kind:'event', id:id}; render(); window.scrollTo(0,0); break;
+    case 'editEventFromCal': view.tab='mgmt'; view.mgmt='events'; view.edit={kind:'event', id:id}; render(); topScroll(); break;
     case 'dupEvent': dupEvent(id); break;
     case 'delEvent': delEvent(id); break;
     case 'newItem': view.edit = {kind:'item', id:null}; draftPhoto = null; render(); break;
