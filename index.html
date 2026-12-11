@@ -884,13 +884,6 @@ function boot(){
     LS.set(K.active, S.active);
   }
   mode.kind = (LS.get(K.mode, 'all')==='event' && S.events.length) ? 'event' : 'all';
-  /* 사용법 탭이 비지 않게 기본 예시 2개를 이 기기에만 깔아 둔다.
-     클라우드에는 올리지 않으므로 방의 기존 데이터는 그대로다 (관리자가 저장하면 그때 같이 공유됨) */
-  var hasGuides = null;
-  try{ hasGuides = localStorage.getItem(K.guides); }catch(e){}
-  if(hasGuides === null){
-    try{ localStorage.setItem(K.guides, JSON.stringify(exampleGuides())); }catch(e){}
-  }
 }
 function saveMode(){ LS.set(K.mode, mode.kind); }
 function scopeId(){ return mode.kind==='event' ? (S.active || ALL) : ALL; }
@@ -1118,6 +1111,7 @@ function applyDoc(doc){
       Object.keys(m).forEach(function(it){ if(m[it]) LS.set(K.chk(ev, it), m[it]); });
     });
   } finally { applying--; }
+  maybeSeedGuides();
 }
 
 /* 세 갈래 병합: base(마지막 동기화) / mine(이 기기) / theirs(클라우드) */
@@ -1377,7 +1371,8 @@ function cloudStart(){
     CLOUD.dev = d;
   }catch(e){ CLOUD.dev = 'd0'; }
   setStatus('idle');
-  if(location.protocol!=='http:' && location.protocol!=='https:'){ setStatus('offline'); return; }
+  /* 오프라인(파일로 열기 등): 이 기기 장비에 예시를 붙이고 끝 */
+  if(location.protocol!=='http:' && location.protocol!=='https:'){ setStatus('offline'); maybeSeedGuides(); render(); return; }
 
   var local = snapLocal();
   var base = null;
@@ -1386,7 +1381,7 @@ function cloudStart(){
   sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
     var row = (rows && rows[0]) || null;
     CLOUD.ready = true;
-    if(!row){ CLOUD.base = null; saveNow(); return; }
+    if(!row){ CLOUD.base = null; maybeSeedGuides(); saveNow(); render(); return; }
     var remote = row.data || {};
     CLOUD.rev = row.updated_at;
     var doc;
@@ -1403,6 +1398,9 @@ function cloudStart(){
     CLOUD.ready = true;
     CLOUD.lastErr = String((e && e.message) || e);
     setStatus('offline');
+    /* 클라우드를 못 읽었으면 이 기기 장비로 예시를 붙인다 */
+    maybeSeedGuides();
+    render();
   });
 
   setInterval(function(){
@@ -2197,7 +2195,22 @@ function guidesAll(){
 function guideSave(arr){ LS.set(K.guides, arr); }
 function guideById(id){ return guidesAll().filter(function(g){ return g.id===id; })[0] || null; }
 function guidePhotoKey(id){ return 'guide:'+id; }
-function guideItemOf(g){ return (g && g.itemId) ? itemById(g.itemId) : null; }
+function guideItemOf(g){
+  if(!g) return null;
+  if(g.itemId){ var it = itemById(g.itemId); if(it) return it; }
+  if(g.itemName){
+    var hit = S.items.filter(function(x){ return x.name===g.itemName; })[0];
+    if(hit) return hit;
+  }
+  return null;
+}
+/* 예시 사용법은 이 기기에만 한 번 깔린다(클라우드 안 건드림). 클라우드에 guides가 있으면 그걸 따른다. */
+function maybeSeedGuides(){
+  var v = null;
+  try{ v = localStorage.getItem(K.guides); }catch(e){}
+  if(v !== null) return;
+  try{ localStorage.setItem(K.guides, JSON.stringify(exampleGuides())); }catch(e){}
+}
 function guideCatOf(g){ var it = guideItemOf(g); return it ? it.cat : ''; }
 function guideCatName(catId){
   var c = S.cats.filter(function(x){ return x.id===catId; })[0];
@@ -2211,7 +2224,8 @@ function guideStamp(g){
 }
 function guideMeta(g){
   var it = guideItemOf(g);
-  var bits = it ? [guideCatName(it.cat), it.name] : ['공통', '장비 무관'];
+  var bits = it ? [guideCatName(it.cat), it.name]
+                : (g && g.itemName ? ['공통', g.itemName] : ['공통', '장비 무관']);
   var s = bits.join(' · ');
   var st = guideStamp(g);
   return st ? (s + ' · ' + st) : s;
@@ -2225,19 +2239,19 @@ function guideMatches(g, q){
 function exampleGuides(){
   function findItem(part){
     var key = part.replace(/\s+/g, '');
-    var hit = S.items.filter(function(it){ return (it.name||'').replace(/\s+/g, '').indexOf(key) >= 0; })[0];
-    return hit ? hit.id : '';
+    return S.items.filter(function(it){ return (it.name||'').replace(/\s+/g, '').indexOf(key) >= 0; })[0] || null;
   }
   var now = new Date().toISOString();
+  var x32 = findItem('X32'), mic = findItem('무선마이크');
   return [
-    {id:'g-x32-power', itemId:findItem('X32'), at:now, title:'X32 믹서 전원·송출 켜는 순서',
+    {id:'g-x32-power', itemId:x32?x32.id:'', itemName:x32?x32.name:'', at:now, title:'X32 믹서 전원·송출 켜는 순서',
      body:'1. 콘솔 뒤 전원 스위치를 켜고 LCD 부팅(20초쯤)을 기다립니다.\n' +
           '2. X32 프로듀서를 켜고 페이더·미터가 정상인지 봅니다.\n' +
           '3. 무대 무선 수신기 전원을 켜고 배터리 잔량을 확인합니다.\n' +
           '4. 앰프(스피커)는 콘솔이 다 켜진 뒤 마지막에 켭니다. (팝 노이즈 방지)\n' +
           '5. 송출 PC에서 OBS를 열고 Mix Bus 9·10 레벨이 -12 ~ -6 dB 인지 확인합니다.\n' +
           '6. 끌 때는 반대 순서: 앰프 OFF → 콘솔 OFF.'},
-    {id:'g-wireless-ch', itemId:findItem('무선마이크'), at:now, title:'무선마이크 채널 맞추기',
+    {id:'g-wireless-ch', itemId:mic?mic.id:'', itemName:mic?mic.name:'', at:now, title:'무선마이크 채널 맞추기',
      body:'1. 수신기 채널과 마이크 채널 번호를 같게 맞춥니다. (예: 1번 마이크 → CH 1)\n' +
           '2. 수신기 볼륨은 12시에 두고, 음량은 콘솔 게인으로 맞춥니다.\n' +
           '3. 마이크를 켜고 "하나, 둘, 셋" 테스트 → 콘솔 미터 -18 dB 근처.\n' +
@@ -2277,7 +2291,8 @@ function guideCardHTML(g){
   var hidden = !guideMatches(g, q);
   var meta = it
     ? '<span class="cat">'+esc(guideCatName(it.cat))+'</span> · '+esc(it.name)
-    : '<span class="cat">공통</span> · 장비 무관';
+    : ((g.itemName) ? '<span class="cat">공통</span> · '+esc(g.itemName)
+                    : '<span class="cat">공통</span> · 장비 무관');
   var st = guideStamp(g);
   if(st) meta += ' · '+esc(st);
   if(photo) meta = '📷 ' + meta;
@@ -3108,17 +3123,18 @@ function handleForm(f){
     var gBody = (fd.get('body') || '').toString().replace(/\r\n/g, '\n').trim();
     if(!gBody){ toast('사용법 내용을 넣어 주세요'); return; }
     var gItem = val('itemId');
+    var gItemName = gItem ? (((itemById(gItem) || {}).name) || '') : '';
     var gArr = guidesAll();
     var gNow = new Date().toISOString();
     var gKey = id;
     if(gKey){
       var found = false;
-      gArr.forEach(function(g){ if(g.id===gKey){ g.title=gTitle; g.body=gBody; g.itemId=gItem; g.at=gNow; found = true; } });
+      gArr.forEach(function(g){ if(g.id===gKey){ g.title=gTitle; g.body=gBody; g.itemId=gItem; g.itemName=gItemName; g.at=gNow; found = true; } });
       if(!found){ gKey = ''; }
     }
     if(!gKey){
       gKey = uid('g');
-      gArr.push({id:gKey, title:gTitle, body:gBody, itemId:gItem, at:gNow});
+      gArr.push({id:gKey, title:gTitle, body:gBody, itemId:gItem, itemName:gItemName, at:gNow});
     }
     guideSave(gArr);
     if(draftPhoto){
