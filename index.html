@@ -1155,10 +1155,6 @@ function renderHandoff(){
     '<div class="problems">'+problemRowsHTML()+'</div>'+
     '<div class="btnrow"><button class="btn primary wide" data-act="copy">현재 현황 복사</button>'+
       '<button class="btn wide" data-act="dlTxt">.txt 저장</button></div>'+
-    '<details class="excl" style="margin-top:12px"><summary>전체 현황 텍스트 보기</summary>'+
-      '<textarea class="ho-text" id="hoText" spellcheck="false" style="margin-bottom:12px">'+esc(handoffText())+'</textarea>'+
-    '</details>'+
-    '<p class="tip">카톡·밴드·메모에 그대로 붙여넣으면 됩니다. 복사가 안 되면 텍스트를 길게 눌러 직접 선택하세요.</p>'+
   '</section>';
 
   h += '<section class="sect"><h2>인수인계 기록 남기기</h2>'+
@@ -1191,6 +1187,13 @@ function renderHandoff(){
     }).join('');
   }
   h += '</section>';
+
+  h += '<section class="sect"><h2>전체 현황 텍스트</h2>'+
+    '<details class="excl" open><summary>카톡·밴드에 붙여넣을 글 보기</summary>'+
+      '<textarea class="ho-text" id="hoText" spellcheck="false" style="margin-bottom:12px">'+esc(handoffText())+'</textarea>'+
+    '</details>'+
+    '<p class="tip">복사가 안 되면 위 글을 길게 눌러 직접 선택해 복사하세요.</p>'+
+  '</section>';
 
   main.innerHTML = h;
   wireMemos();
