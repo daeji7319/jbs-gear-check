@@ -1613,7 +1613,9 @@ function toast(msg){
   toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 2000);
 }
 function closeModal(){
-  document.getElementById('modal').classList.remove('on');
+  var m = document.getElementById('modal');
+  m.classList.remove('on');
+  m.innerHTML = '';
   document.body.classList.remove('modal-on');
 }
 function openSheet(html){
@@ -3537,7 +3539,10 @@ document.getElementById('fileIn').addEventListener('change', onFile);
 document.getElementById('photoIn').addEventListener('change', onPhotoPick);
 /* PIN 시트가 떠 있을 때 물리 키보드로도 입력 */
 document.addEventListener('keydown', function(e){
-  if(!document.getElementById('pinDots')) return;
+  var modal = document.getElementById('modal');
+  if(!modal || !modal.classList.contains('on') || !document.getElementById('pinDots')) return;
+  var t = e.target;
+  if(t && (t.tagName==='INPUT' || t.tagName==='TEXTAREA' || t.tagName==='SELECT' || t.isContentEditable)) return;
   if(/^[0-9]$/.test(e.key)){ pinPush(e.key); e.preventDefault(); }
   else if(e.key==='Backspace'){ pinPush('del'); e.preventDefault(); }
   else if(e.key==='Enter'){ pinSubmit(); e.preventDefault(); }
