@@ -456,6 +456,37 @@ input:focus-visible, textarea:focus-visible, select:focus-visible{border-color:v
 body.modal-on .toast{bottom:auto;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-10px)}
 body.modal-on .toast.on{transform:translateX(-50%) translateY(0)}
 
+/* ---------- cloud badge / multi-select ---------- */
+.cbadge{
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;
+  padding:4px 8px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--ink3);min-height:24px;
+}
+.cbadge.ok{color:var(--ok-ink);border-color:var(--ok-bd);background:var(--ok-bg)}
+.cbadge.busy{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
+.cbadge.off{color:var(--warn);border-color:var(--line2);background:var(--surface2)}
+.acts2 .btn.selbtn{flex:0 0 auto;padding:0 12px;font-size:13.5px}
+body.selmode{padding-bottom:calc(126px + env(safe-area-inset-bottom))}
+body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
+.cchk{
+  flex:0 0 auto;width:28px;height:28px;border-radius:8px;
+  border:1px solid var(--line2);background:transparent;color:transparent;
+  font-size:15px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;
+}
+.card.sel{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.card.sel .cchk{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.selbar{
+  position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:28;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--surface);border-top:1px solid var(--brand);
+  padding:8px 12px;box-shadow:0 -8px 22px rgba(0,0,0,.35);
+}
+.selbar .n{font-size:12px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums;margin-right:auto}
+.selbar button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:transparent;font-size:12px;font-weight:800;color:var(--ink2)}
+.selbar button.danger{background:var(--bad-bg);border-color:var(--bad-bd);color:var(--bad-ink)}
+.selbar button:disabled{opacity:.45}
+
 /* ---------- wide ---------- */
 @media (min-width:720px){
   body{padding-bottom:90px}
@@ -472,6 +503,7 @@ body.modal-on .toast.on{transform:translateX(-50%) translateY(0)}
   .cal-cell{min-height:62px}
   .cal-cell .d{font-size:14px}
   .ho-text{min-height:340px}
+  .selbar{max-width:1000px;left:50%;transform:translateX(-50%);border:1px solid var(--brand);border-radius:12px;bottom:96px}
 }
 </style>
 </head>
@@ -480,6 +512,7 @@ body.modal-on .toast.on{transform:translateX(-50%) translateY(0)}
   <header class="hdr">
     <div class="hdr-top">
       <div class="logo"><span class="lamp" aria-hidden="true"></span><span>방송부 장비 체크</span></div>
+      <button class="cbadge" id="cbadge" data-act="cloudSheet" title="클라우드 저장 상태">☁️ 연결 중</button>
       <div class="clock" id="clock">--:--</div>
     </div>
     <div class="ctx" id="ctx" aria-label="관리 범위 선택"></div>
@@ -711,9 +744,443 @@ var IMG = (function(){
       } else res(true);
     });
   }
-  return {load:load, set:set, del:del, clear:clear, all:function(){ return PH; }};
+  /* 클라우드에서 받은 사진을 이 기기에 넣기 (업로드 표시 없음) */
+  function put(id, data){
+    PH[id] = data;
+    return new Promise(function(res){
+      if(useIDB && db){
+        try{
+          var tx = db.transaction('photos','readwrite');
+          var rq = tx.objectStore('photos').put(data, id);
+          rq.onsuccess = function(){ res(true); };
+          rq.onerror = function(){ res(setLS(id, data)); };
+        }catch(e){ res(setLS(id, data)); }
+      } else res(setLS(id, data));
+    });
+  }
+  return {load:load, set:set, del:del, clear:clear, put:put, all:function(){ return PH; }};
 })();
 function photoOf(itemId){ return IMG.all()[itemId] || ''; }
+
+/* ============ cloud sync (Supabase) — 부원 공유 ==== */
+var SB_URL = 'https://etgliarqjycklufspmve.supabase.co';
+var SB_KEY = 'sb_publishable_0XJMvXWklNfKZVHJwyCbqg_N0tiSvXB';
+var ROOM_DEFAULT = 'jinyang-jbs';
+var XS = {room:'jbsx:room', base:'jbsx:base', dirty:'jbsx:dirty', dev:'jbsx:dev'};
+var applying = 0;
+var photoDirty = {};
+var CLOUD = {room:'', dev:'', ready:false, status:'idle', base:null, rev:'', busy:false,
+             again:false, lastSave:0, timer:null, photoRev:{}, lastErr:''};
+
+function enc(s){ return encodeURIComponent(String(s)); }
+function sb(path, opt){
+  opt = opt || {};
+  var h = {'apikey':SB_KEY, 'Authorization':'Bearer '+SB_KEY};
+  if(opt.body) h['Content-Type'] = 'application/json';
+  if(opt.headers){ for(var k in opt.headers){ h[k] = opt.headers[k]; } }
+  return fetch(SB_URL+'/rest/v1/'+path, {method:opt.method||'GET', headers:h, body:opt.body, cache:'no-store'})
+    .then(function(r){
+      if(!r.ok) return r.text().then(function(t){ throw new Error('HTTP '+r.status+' '+String(t).slice(0,180)); });
+      if(opt.method==='DELETE') return null;
+      return r.json().then(function(j){ return j; }, function(){ return null; });
+    });
+}
+function statusText(s){
+  if(s==='saved') return '☁️ 저장됨';
+  if(s==='saving') return '⏳ 저장 중';
+  if(s==='offline') return '⚠️ 오프라인(로컬 저장)';
+  return '☁️ 연결 중';
+}
+function setStatus(s){
+  CLOUD.status = s;
+  var el = document.getElementById('cbadge');
+  if(!el) return;
+  el.textContent = statusText(s);
+  el.className = 'cbadge' + (s==='saved' ? ' ok' : s==='saving' ? ' busy' : s==='offline' ? ' off' : '');
+  el.title = (s==='offline'
+    ? '클라우드에 못 올렸어요 — 이 기기에는 저장되어 있습니다'
+    : '클라우드 저장 상태') + (CLOUD.room ? ' · 방 ' + CLOUD.room : '');
+}
+
+/* 값 비교용 정규 문자열 (jsonb는 키 순서를 바꿔 저장함) */
+function clone(o){ try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return o; } }
+function canon(v){
+  if(Array.isArray(v)) return '['+v.map(canon).join(',')+']';
+  if(v && typeof v==='object'){
+    return '{'+Object.keys(v).sort().map(function(k){ return JSON.stringify(k)+':'+canon(v[k]); }).join(',')+'}';
+  }
+  if(v===undefined) return 'null';
+  return JSON.stringify(v);
+}
+
+/* 이 기기의 상태를 하나의 문서로 */
+function snapLocal(){
+  var doc = {v:2, cats:clone(S.cats), people:clone(S.people), items:clone(S.items), events:clone(S.events),
+             hist:clone(LS.get(K.hist, [])), tt:{}, chk:{}};
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k = localStorage.key(i);
+      if(!k) continue;
+      if(k.indexOf('jbs:tt:')===0){
+        var ev = k.slice(7);
+        var a = LS.get(k, []);
+        if(Array.isArray(a)) doc.tt[ev] = a;
+      } else if(k.indexOf('jbs:chk:')===0){
+        var rest = k.slice(8), j = rest.indexOf(':');
+        if(j<0) continue;
+        var ev2 = rest.slice(0,j), it = rest.slice(j+1);
+        var rec = LS.get(k, null);
+        if(rec) (doc.chk[ev2] = doc.chk[ev2] || {})[it] = rec;
+      }
+    }
+  }catch(e){}
+  return doc;
+}
+
+/* 문서를 이 기기에 그대로 적용 */
+function applyDoc(doc){
+  if(!doc) return;
+  applying++;
+  try{
+    S.cats = clone(Array.isArray(doc.cats) ? doc.cats : []);
+    S.people = clone(Array.isArray(doc.people) ? doc.people : []);
+    S.items = clone(Array.isArray(doc.items) ? doc.items : []);
+    S.events = clone(Array.isArray(doc.events) ? doc.events : []);
+    if(!S.events.some(function(e){ return e.id===S.active; })) S.active = S.events.length ? S.events[0].id : '';
+    LS.set(K.cats, S.cats); LS.set(K.people, S.people); LS.set(K.items, S.items);
+    LS.set(K.events, S.events); LS.set(K.active, S.active);
+    LS.set(K.hist, Array.isArray(doc.hist) ? doc.hist : []);
+    try{
+      Object.keys(localStorage).forEach(function(k){
+        if(k.indexOf('jbs:chk:')===0 || k.indexOf('jbs:tt:')===0) localStorage.removeItem(k);
+      });
+    }catch(e){}
+    var tt = doc.tt || {}, chk = doc.chk || {};
+    Object.keys(tt).forEach(function(ev){ if(Array.isArray(tt[ev])) LS.set(K.tt(ev), tt[ev]); });
+    Object.keys(chk).forEach(function(ev){
+      var m = chk[ev] || {};
+      Object.keys(m).forEach(function(it){ if(m[it]) LS.set(K.chk(ev, it), m[it]); });
+    });
+  } finally { applying--; }
+}
+
+/* 세 갈래 병합: base(마지막 동기화) / mine(이 기기) / theirs(클라우드) */
+function mergeArr(bA, mA, tA){
+  bA = bA||[]; mA = mA||[]; tA = tA||[];
+  var b = {}, t = {}, used = {}, out = [];
+  bA.forEach(function(x){ if(x && x.id) b[x.id] = x; });
+  tA.forEach(function(x){ if(x && x.id) t[x.id] = x; });
+  mA.forEach(function(m){
+    if(!m) return;
+    if(!m.id){ out.push(m); return; }
+    var bb = b[m.id];
+    if(bb){
+      var tt2 = t[m.id];
+      if(!tt2) return;                                  /* 저쪽에서 지웠음 */
+      out.push(canon(m)===canon(bb) ? tt2 : m);          /* 안 바뀐 건 저쪽, 바꾼 건 이쪽 */
+    } else out.push(m);
+    used[m.id] = 1;
+  });
+  tA.forEach(function(x){
+    if(!x || !x.id || used[x.id]) return;
+    if(b[x.id]) return;                                  /* 이 기기에서 지움 */
+    out.push(x);
+  });
+  return out;
+}
+function mergeMap(bM, mM, tM){
+  bM = bM||{}; mM = mM||{}; tM = tM||{};
+  var keys = {}, out = {};
+  [bM, mM, tM].forEach(function(o){ Object.keys(o||{}).forEach(function(k){ keys[k] = 1; }); });
+  Object.keys(keys).forEach(function(k){
+    var arr = mergeArr(bM[k], mM[k], tM[k]);
+    if(arr && arr.length) out[k] = arr;
+  });
+  return out;
+}
+function rec3(bv, mv, tv){
+  if(bv===undefined){
+    if(mv!==undefined) return mv;
+    return tv;
+  }
+  if(mv===undefined) return undefined;                   /* 이 기기에서 지운 기록 */
+  if(canon(mv)!==canon(bv)) return mv;                   /* 이 기기에서 바꿈 */
+  return tv;
+}
+function mergeChk(bN, mN, tN){
+  bN = bN||{}; mN = mN||{}; tN = tN||{};
+  var evs = {}, out = {};
+  [bN, mN, tN].forEach(function(o){ Object.keys(o||{}).forEach(function(e){ evs[e] = 1; }); });
+  Object.keys(evs).forEach(function(ev){
+    var items = {}, o2 = {};
+    [bN[ev], mN[ev], tN[ev]].forEach(function(o){ Object.keys(o||{}).forEach(function(i){ items[i] = 1; }); });
+    Object.keys(items).forEach(function(i){
+      var r = rec3((bN[ev]||{})[i], (mN[ev]||{})[i], (tN[ev]||{})[i]);
+      if(r!==undefined && r!==null) o2[i] = r;
+    });
+    if(Object.keys(o2).length) out[ev] = o2;
+  });
+  return out;
+}
+function mergeDoc(base, mine, theirs){
+  base = base||{}; theirs = theirs||{};
+  return {
+    v:2,
+    cats: mergeArr(base.cats, mine.cats, theirs.cats),
+    people: mergeArr(base.people, mine.people, theirs.people),
+    items: mergeArr(base.items, mine.items, theirs.items),
+    events: mergeArr(base.events, mine.events, theirs.events),
+    hist: mergeArr(base.hist, mine.hist, theirs.hist),
+    tt: mergeMap(base.tt, mine.tt, theirs.tt),
+    chk: mergeChk(base.chk, mine.chk, theirs.chk)
+  };
+}
+
+function dirtyNow(){ try{ return localStorage.getItem(XS.dirty)==='1'; }catch(e){ return false; } }
+function clearDirty(){ try{ localStorage.removeItem(XS.dirty); }catch(e){} }
+function isEditing(){
+  var a = document.activeElement;
+  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  if(document.querySelector('form.editform')) return true;
+  return false;
+}
+function markDirty(){
+  if(applying || !CLOUD.room) return;
+  try{ localStorage.setItem(XS.dirty, '1'); }catch(e){}
+  setStatus('saving');
+  if(!CLOUD.ready) return;
+  clearTimeout(CLOUD.timer);
+  CLOUD.timer = setTimeout(function(){ saveNow(); }, 700);
+}
+
+/* 사진 올리기/지우기 */
+function pushPhotos(){
+  var ids = Object.keys(photoDirty);
+  if(!ids.length) return Promise.resolve();
+  var chain = Promise.resolve();
+  ids.forEach(function(iid){
+    chain = chain.then(function(){
+      var key = CLOUD.room + '/' + iid;
+      if(photoDirty[iid]==='del'){
+        return sb('jbs_gear_photos?id=eq.'+enc(key), {method:'DELETE'}).then(function(){
+          delete photoDirty[iid]; delete CLOUD.photoRev[key];
+        });
+      }
+      var data = IMG.all()[iid];
+      if(!data){ delete photoDirty[iid]; return; }
+      return sb('jbs_gear_photos', {method:'POST',
+        headers:{'Prefer':'resolution=merge-duplicates,return=representation'},
+        body: JSON.stringify([{id:key, room_id:CLOUD.room, item_id:iid, data:data, updated_at:new Date().toISOString()}])
+      }).then(function(rows){
+        delete photoDirty[iid];
+        if(rows && rows[0] && rows[0].updated_at) CLOUD.photoRev[key] = rows[0].updated_at;
+      });
+    });
+  });
+  return chain.catch(function(){ return null; });
+}
+function pullPhotos(){
+  return sb('jbs_gear_photos?room_id=eq.'+enc(CLOUD.room)+'&select=id,item_id,updated_at').then(function(rows){
+    rows = rows || [];
+    var want = rows.filter(function(r){
+      return CLOUD.photoRev[r.id] !== r.updated_at && !photoDirty[r.item_id];
+    }).slice(0, 24);
+    var chain = Promise.resolve(false);
+    want.forEach(function(r){
+      chain = chain.then(function(changed){
+        return sb('jbs_gear_photos?id=eq.'+enc(r.id)+'&select=data').then(function(d){
+          CLOUD.photoRev[r.id] = r.updated_at;
+          if(!(d && d[0] && d[0].data)) return changed;
+          return IMG.put(r.item_id, d[0].data).then(function(){ return true; });
+        });
+      });
+    });
+    return chain.then(function(changed){ if(changed) render(); return changed; });
+  }).catch(function(){ return false; });
+}
+
+/* 저장: 최신 클라우드와 병합한 뒤 올린다 */
+function saveNow(){
+  if(!CLOUD.room) return Promise.resolve(false);
+  if(CLOUD.busy){ CLOUD.again = true; return Promise.resolve(false); }
+  CLOUD.busy = true;
+  clearTimeout(CLOUD.timer);
+  setStatus('saving');
+  var mine = snapLocal();
+  var p;
+  if(CLOUD.rev){
+    p = sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
+      var row = (rows && rows[0]) || null;
+      if(!row) return mine;
+      return CLOUD.base ? mergeDoc(CLOUD.base, mine, row.data||{}) : mine;
+    }).catch(function(){ return mine; });
+  } else p = Promise.resolve(mine);
+  return p.then(function(doc){
+    return sb('jbs_gear_state', {method:'POST',
+      headers:{'Prefer':'resolution=merge-duplicates,return=representation'},
+      body: JSON.stringify([{room_id:CLOUD.room, data:doc, device:CLOUD.dev, updated_at:new Date().toISOString()}])})
+      .then(function(rows){
+        var row = (rows && rows[0]) || {};
+        CLOUD.base = clone(doc);
+        CLOUD.rev = row.updated_at || new Date().toISOString();
+        CLOUD.lastSave = Date.now();
+        try{ localStorage.setItem(XS.base, JSON.stringify(doc)); }catch(e){}
+        clearDirty();
+        if(canon(doc)!==canon(snapLocal()) && !isEditing()){ applyDoc(doc); render(); }
+        setStatus('saved');
+        return true;
+      });
+  }).then(function(ok){
+    return pushPhotos().then(function(){ return ok; });
+  }).catch(function(e){
+    CLOUD.lastErr = String((e && e.message) || e);
+    setStatus('offline');
+    return false;
+  }).then(function(ok){
+    CLOUD.busy = false;
+    if(CLOUD.again){ CLOUD.again = false; if(dirtyNow()) saveNow(); }
+    return ok;
+  });
+}
+
+/* 다른 부원이 바꾼 내용 받아오기 */
+function pull(force){
+  if(!CLOUD.room || CLOUD.busy) return Promise.resolve(false);
+  if(!force && (dirtyNow() || isEditing())) return Promise.resolve(false);
+  return sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
+    var row = (rows && rows[0]) || null;
+    if(!row) return false;
+    if(row.updated_at === CLOUD.rev) return pullPhotos().then(function(){ return false; });
+    var remote = row.data || {};
+    var merged;
+    if(dirtyNow() && CLOUD.base) merged = mergeDoc(CLOUD.base, snapLocal(), remote);
+    else merged = remote;
+    CLOUD.rev = row.updated_at;
+    CLOUD.base = clone(merged);
+    try{ localStorage.setItem(XS.base, JSON.stringify(merged)); }catch(e){}
+    applyDoc(merged);
+    render();
+    setStatus('saved');
+    return pullPhotos().then(function(){ return true; });
+  }).catch(function(e){
+    CLOUD.lastErr = String((e && e.message) || e);
+    setStatus('offline');
+    return false;
+  });
+}
+
+function currentRoom(){
+  try{
+    var q = new URL(location.href).searchParams.get('room');
+    if(q && /^[A-Za-z0-9_-]{2,40}$/.test(q)){
+      try{ localStorage.setItem(XS.room, q); }catch(e){}
+      return q;
+    }
+  }catch(e){}
+  var r = null;
+  try{ r = localStorage.getItem(XS.room); }catch(e){}
+  return r || ROOM_DEFAULT;
+}
+function roomLink(r){
+  try{
+    var u = new URL(location.href);
+    u.search = '?room=' + encodeURIComponent(r || CLOUD.room);
+    u.hash = '';
+    return u.toString();
+  }catch(e){ return location.href; }
+}
+
+/* 처음 켜질 때: 클라우드 내용과 이 기기 내용을 맞춘다 */
+function cloudStart(){
+  CLOUD.room = currentRoom();
+  try{
+    var d = localStorage.getItem(XS.dev);
+    if(!d){ d = 'd' + Math.random().toString(36).slice(2,8); localStorage.setItem(XS.dev, d); }
+    CLOUD.dev = d;
+  }catch(e){ CLOUD.dev = 'd0'; }
+  setStatus('idle');
+  if(location.protocol!=='http:' && location.protocol!=='https:'){ setStatus('offline'); return; }
+
+  var local = snapLocal();
+  var base = null;
+  try{ base = JSON.parse(localStorage.getItem(XS.base) || 'null'); }catch(e){}
+
+  sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
+    var row = (rows && rows[0]) || null;
+    CLOUD.ready = true;
+    if(!row){ CLOUD.base = null; saveNow(); return; }
+    var remote = row.data || {};
+    CLOUD.rev = row.updated_at;
+    var doc;
+    if(dirtyNow() && base) doc = mergeDoc(base, local, remote);
+    else doc = remote;
+    CLOUD.base = clone(doc);
+    try{ localStorage.setItem(XS.base, JSON.stringify(doc)); }catch(e){}
+    applyDoc(doc);
+    render();
+    setStatus('saved');
+    if(dirtyNow() && base) saveNow();
+    pullPhotos();
+  }).catch(function(e){
+    CLOUD.ready = true;
+    CLOUD.lastErr = String((e && e.message) || e);
+    setStatus('offline');
+  });
+
+  setInterval(function(){
+    if(document.visibilityState!=='visible' || CLOUD.busy) return;
+    pull();
+  }, 12000);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState==='visible') pull();
+  });
+  window.addEventListener('online', function(){ if(dirtyNow()) saveNow(); else pull(); });
+  window.addEventListener('offline', function(){ setStatus('offline'); });
+  window.addEventListener('focus', function(){ pull(); });
+}
+
+/* 로컬 저장이 일어나면 자동으로 클라우드에도 저장 */
+var _lsSet = LS.set, _lsDel = LS.del;
+LS.set = function(k, v){
+  var ok = _lsSet(k, v);
+  if(k && String(k).indexOf('jbs:')===0 && k!=='jbs:active' && k!=='jbs:mode') markDirty();
+  return ok;
+};
+LS.del = function(k){
+  _lsDel(k);
+  if(k && String(k).indexOf('jbs:')===0) markDirty();
+};
+/* 사진이 바뀌면 클라우드에도 올린다 */
+var _imgSet = IMG.set, _imgDel = IMG.del;
+IMG.set = function(id, data){
+  photoDirty[id] = 'up';
+  return _imgSet(id, data).then(function(ok){ if(ok) markDirty(); return ok; });
+};
+IMG.del = function(id){
+  photoDirty[id] = 'del';
+  return _imgDel(id).then(function(ok){ markDirty(); return ok; });
+};
+function cloudWipePhotos(){
+  if(!CLOUD.room) return Promise.resolve();
+  return sb('jbs_gear_photos?room_id=eq.'+enc(CLOUD.room), {method:'DELETE'}).then(function(){
+    CLOUD.photoRev = {}; photoDirty = {};
+  }).catch(function(){});
+}
+
+function cloudSheet(){
+  var st = statusText(CLOUD.status);
+  var h = '<h2>☁️ 클라우드 저장</h2>'+
+    '<p>방송부원 모두가 같은 방으로 이어져 있어요. 링크만 열면 로그인 없이 같은 장비·체크·타임테이블·인수인계·위치 사진을 함께 보고 고칠 수 있습니다.</p>'+
+    '<div class="databox" style="margin-top:10px">'+
+      '<div class="kv"><span>상태</span><b>'+esc(st)+'</b></div>'+
+      '<div class="kv"><span>방 코드</span><b>'+esc(CLOUD.room)+'</b></div>'+
+      '<div class="kv"><span>마지막 저장</span><b>'+esc(CLOUD.lastSave ? fmtDT(new Date(CLOUD.lastSave)) : '—')+'</b></div>'+
+    '</div>'+
+    '<div class="btnrow"><button class="btn" data-act="copyRoomLink">공유 링크 복사</button>'+
+      '<button class="btn primary" data-act="syncNow">지금 동기화</button></div>'+
+    '<div class="btnrow"><button class="btn ghost" data-act="closeModal">닫기</button></div>';
+  openSheet(h);
+}
 
 /* image resize -> 640px JPEG */
 function readImage(file, cb){
@@ -1034,12 +1501,15 @@ function cardHTML(it){
   if(c.tags.length) noteBits.push(c.tags.join(' · '));
   if(c.memo) noteBits.push(c.memo);
   var hasLoc = !!(it.loc || photoOf(it.id));
-  return '<article class="card '+rel+(open?' open':'')+'" data-card="'+it.id+'">'+
+  var selOn = !!view.selMode;
+  var isSel = !!(view.sel && view.sel[it.id]);
+  return '<article class="card '+rel+(open?' open':'')+(isSel?' sel':'')+'" data-card="'+it.id+'">'+
     '<div class="c-top" data-act="expand" data-id="'+it.id+'">'+
+      (selOn ? '<button class="cchk" data-act="selToggle" data-id="'+it.id+'" aria-label="선택" aria-pressed="'+(isSel?'true':'false')+'">'+(isSel?'✓':'')+'</button>' : '')+
       '<div class="c-name"><h3>'+esc(it.name)+'</h3>'+
         '<div class="c-sub">'+esc(cat?cat.name:'기타')+' · <b class="qty">×'+it.qty+'</b> · <span class="who">'+esc(pname(c.owner))+'</span></div>'+
       '</div>'+
-      '<button class="chev" data-act="expand" data-id="'+it.id+'" aria-label="메모 펼치기" aria-expanded="'+(open?'true':'false')+'">'+(open?'−':'+')+'</button>'+
+      (selOn ? '' : '<button class="chev" data-act="expand" data-id="'+it.id+'" aria-label="메모 펼치기" aria-expanded="'+(open?'true':'false')+'">'+(open?'−':'+')+'</button>')+
     '</div>'+
     (hasLoc ? '<button class="locbtn" data-act="loc" data-id="'+it.id+'">'+
       '<span>📍</span><span class="t">'+esc(it.loc||'위치 사진')+'</span>'+
@@ -1087,6 +1557,7 @@ function ttFormHTML(r){
   '</form>';
 }
 function renderTT(){
+  view.selMode = false; view.sel = {};
   var main = document.getElementById('main');
   var ev = activeEvent();
   var rows = ttSorted(ttOf());
@@ -1127,6 +1598,7 @@ function renderCheck(){
   h += '<div class="acts2">'+
     '<button class="btn primary" data-act="newItemHere">＋ 장비 추가</button>'+
     '<button class="btn" data-act="newEventSheet">＋ 행사 추가</button>'+
+    '<button class="btn selbtn'+(view.selMode?' primary':'')+'" data-act="selMode">'+(view.selMode?'✕ 선택 끄기':'☑️ 선택')+'</button>'+
   '</div>';
 
   if(view.edit && view.edit.kind==='item' && !view.edit.id){
@@ -1160,18 +1632,7 @@ function renderCheck(){
   h += '<div class="toolbar2"><select class="sel" data-sel="cat">'+catOpts+'</select>'+
        '<select class="sel" data-sel="owner">'+ownerOpts+'</select></div></div>';
 
-  var list = includedFor().filter(function(it){
-    var c = getChk(it.id);
-    if(view.cat!=='all' && it.cat!==view.cat) return false;
-    if(view.owner!=='all'){
-      if(view.owner==='none'){ if(c.owner!=='') return false; }
-      else if(c.owner!==view.owner) return false;
-    }
-    if(view.st==='none') return c.pre==='none';
-    if(view.st==='bad') return c.pre==='bad';
-    if(view.st==='missing') return c.post==='missing';
-    return true;
-  });
+  var list = filteredList();
 
   h += '<p class="legend">'+(evMode
     ? '점검 = 행사 전 · 반납 = 행사 후 · 상태 버튼을 누르면 다음 단계로 바뀝니다 ( + 를 누르면 담당·위치·태그·메모·수정·삭제)'
@@ -1208,8 +1669,57 @@ function renderCheck(){
           '<button class="sm" data-act="include" data-id="'+it.id+'">다시 넣기</button></div>';
       }).join('')+'</details>';
   }
-  main.innerHTML = h;
+  main.innerHTML = h + selBarHTML();
   wireMemos();
+}
+/* 현재 필터에 보이는 장비 목록 */
+function filteredList(){
+  return includedFor().filter(function(it){
+    var c = getChk(it.id);
+    if(view.cat!=='all' && it.cat!==view.cat) return false;
+    if(view.owner!=='all'){
+      if(view.owner==='none'){ if(c.owner!=='') return false; }
+      else if(c.owner!==view.owner) return false;
+    }
+    if(view.st==='none') return c.pre==='none';
+    if(view.st==='bad') return c.pre==='bad';
+    if(view.st==='missing') return c.post==='missing';
+    return true;
+  });
+}
+function selBarHTML(){
+  if(!view.selMode) return '';
+  var n = Object.keys(view.sel || {}).length;
+  var total = filteredList().length;
+  return '<div class="selbar">'+
+    '<span class="n">'+n+'개 선택</span>'+
+    '<button data-act="selAll">전체 선택('+total+')</button>'+
+    '<button data-act="selNone"'+(n?'':' disabled')+'>선택 해제</button>'+
+    '<button class="danger" data-act="selDelete"'+(n?'':' disabled')+'>선택한 '+n+'개 삭제</button>'+
+  '</div>';
+}
+function delSelected(){
+  var ids = Object.keys(view.sel || {});
+  if(!ids.length){ toast('삭제할 장비를 먼저 선택해 주세요'); return; }
+  var names = ids.map(function(id){ var it = itemById(id); return it ? it.name : ''; }).filter(Boolean);
+  var head = names.slice(0,4).join(', ')+(names.length>4 ? ' 외 '+(names.length-4)+'개' : '');
+  confirmBox('장비 '+ids.length+'개 삭제',
+    '선택한 장비 '+ids.length+'개'+(head?' ('+head+')':'')+'와 그 체크 기록·위치 사진을 지웁니다.\n되돌릴 수 없어요.',
+    ids.length+'개 삭제', function(){
+      S.items = S.items.filter(function(i){ return ids.indexOf(i.id)<0; });
+      LS.set(K.items, S.items);
+      ids.forEach(function(id){ IMG.del(id); });
+      try{
+        Object.keys(localStorage).forEach(function(k){
+          if(k.indexOf('jbs:chk:')!==0) return;
+          if(ids.indexOf(k.slice(k.lastIndexOf(':')+1))>=0) localStorage.removeItem(k);
+        });
+      }catch(e){}
+      view.sel = {}; view.selMode = false; view.edit = null; view.open = {};
+      markDirty();
+      render();
+      toast('장비 '+ids.length+'개를 삭제했어요');
+    });
 }
 function wireMemos(){
   var main = document.getElementById('main');
@@ -1677,9 +2187,21 @@ function renderMgmt(){
       '<div class="kv"><span>인수인계 기록</span><b>'+LS.get(K.hist,[]).length+'건</b></div>'+
       '<div class="kv"><span>타임테이블</span><b>'+(mode.kind==='event' ? (ttOf().length+'개 · 진행 '+ttOf().filter(function(r){ return r.done; }).length) : '행사를 열면 관리')+'</b></div>'+
       '<div class="kv"><span>위치 사진</span><b>'+Object.keys(IMG.all()).length+'장</b></div>'+
-      '<div class="kv"><span>저장 위치</span><b>이 기기 브라우저</b></div>'+
-      '<p style="margin-top:12px">입력하는 즉시 자동 저장돼서, 현장에서 새로고침해도 그대로 남아 있어요.</p>'+
+      '<div class="kv"><span>저장 위치</span><b>이 기기 + 클라우드</b></div>'+
+      '<p style="margin-top:12px">입력하는 즉시 자동 저장돼서, 현장에서 새로고침해도 그대로 남아 있어요. 클라우드에 올라가면 부원 폰에서도 같이 보입니다.</p>'+
       '<div class="btnrow"><button class="btn" data-act="export">JSON 백업</button><button class="btn" data-act="import">JSON 불러오기</button></div>'+
+      '</div></div>';
+    h += '<div class="sect"><h2>클라우드 공유</h2><div class="databox">'+
+      '<div class="kv"><span>연결 상태</span><b>'+esc(statusText(CLOUD.status))+'</b></div>'+
+      '<div class="kv"><span>공유 방 코드</span><b>'+esc(CLOUD.room || ROOM_DEFAULT)+'</b></div>'+
+      '<div class="kv"><span>마지막 저장</span><b>'+esc(CLOUD.lastSave ? fmtDT(new Date(CLOUD.lastSave)) : '—')+'</b></div>'+
+      '<form data-form="room" style="margin-top:11px">'+
+        '<label class="field"><span>방 코드 바꾸기 (부원과 같은 값)</span>'+
+          '<input name="room" value="'+esc(CLOUD.room || '')+'" placeholder="jinyang-jbs" autocapitalize="off" spellcheck="false"></label>'+
+        '<div class="btnrow"><button type="button" class="btn" data-act="copyRoomLink">공유 링크 복사</button>'+
+          '<button class="btn primary" type="submit">방 코드 적용</button></div>'+
+      '</form>'+
+      '<p style="margin-top:12px">기본 방은 <b>jinyang-jbs</b>예요. 부원에게 공유 링크를 보내면 로그인 없이 같은 장비·체크·타임테이블·위치 사진을 함께 보고 고칠 수 있습니다. 방 코드를 바꾸면 이 기기 내용을 새 방으로 올리고 다시 시작합니다.</p>'+
       '</div></div>';
     h += '<div class="sect"><h2>초기화</h2><div class="databox">'+
       '<p>장비·행사·체크 기록·위치 사진을 모두 지우고 기본 프리셋으로 되돌립니다. 되돌릴 수 없으니 먼저 JSON 백업을 받아 두세요. (사진은 백업 파일에 포함되지 않습니다)</p>'+
@@ -1700,6 +2222,7 @@ function render(){
   else if(view.tab==='handoff') renderHandoff();
   else renderMgmt();
   renderTabs();
+  document.body.classList.toggle('selmode', !!(view.selMode && view.tab==='check' && !(mode.kind==='event' && view.sub==='tt')));
 }
 
 /* ============ actions ============ */
@@ -1988,6 +2511,7 @@ function wipeAll(){
       });
     }catch(e){}
     IMG.clear();
+    cloudWipePhotos();
     boot();
     view.open = {}; view.edit = null; view.st='all'; view.cat='all'; view.owner='all'; view.pfilter='all';
     view.cal.sel = todayKey();
@@ -2092,6 +2616,21 @@ function handleForm(f){
     view.edit = null; render(); toast(id?'카테고리를 수정했어요':'카테고리를 추가했어요');
   }
 
+  if(kind==='room'){
+    var rc = val('room');
+    if(!/^[A-Za-z0-9_-]{2,40}$/.test(rc)){ toast('방 코드는 영문·숫자·-·_ 2~40자로 넣어 주세요'); return; }
+    if(rc===CLOUD.room){ toast('지금 쓰고 있는 방 코드예요'); return; }
+    confirmBox('방 코드 변경', '“'+rc+'” 방으로 바꿉니다.\n지금 이 기기의 장비·체크 내용이 새 방으로 올라가고 앱이 다시 시작됩니다.', '바꾸기', function(){
+      try{
+        localStorage.setItem(XS.room, rc);
+        localStorage.removeItem(XS.base);
+        localStorage.removeItem(XS.dirty);
+      }catch(e){}
+      location.search = '?room=' + encodeURIComponent(rc);
+    });
+    return;
+  }
+
   if(kind==='handover'){
     var from = val('from'), to = val('to');
     if(!from || !to){ toast('인계자와 인수자를 모두 적어 주세요'); return; }
@@ -2172,6 +2711,36 @@ function onClick(e){
 
   switch(act){
     case 'closeModal': closeModal(); break;
+    case 'cloudSheet': cloudSheet(); break;
+    case 'copyRoomLink': copyText(roomLink(), '공유 링크를 복사했어요 — 부원에게 보내면 바로 같은 방으로 열립니다'); break;
+    case 'syncNow': {
+      setStatus('saving');
+      Promise.resolve(saveNow()).then(function(){ return pull(true); }).then(function(){
+        toast(CLOUD.status==='saved' ? '☁️ 클라우드와 동기화했어요' : '지금은 클라우드에 연결하지 못해 이 기기에만 저장했어요');
+        if(document.getElementById('modal').classList.contains('on')) cloudSheet();
+      });
+      break;
+    }
+    case 'selMode': {
+      view.selMode = !view.selMode;
+      if(!view.selMode) view.sel = {};
+      render();
+      break;
+    }
+    case 'selToggle': {
+      if(!view.sel) view.sel = {};
+      if(view.sel[id]) delete view.sel[id]; else view.sel[id] = 1;
+      render();
+      break;
+    }
+    case 'selAll': {
+      view.sel = view.sel || {};
+      filteredList().forEach(function(it){ view.sel[it.id] = 1; });
+      render();
+      break;
+    }
+    case 'selNone': view.sel = {}; render(); break;
+    case 'selDelete': delSelected(); break;
     case 'tab': setTab(id); break;
     case 'evSheet': eventSheet(); break;
     case 'useAll': useAll(); render(); window.scrollTo(0,0); break;
@@ -2226,7 +2795,14 @@ function onClick(e){
     }
     case 'pickEvent': closeModal(); useEvent(id); render(); break;
     case 'goMgmt': closeModal(); view.tab='mgmt'; view.mgmt='events'; view.edit=null; render(); break;
-    case 'expand': view.open[id] = !view.open[id]; render(); break;
+    case 'expand':
+      if(view.selMode){
+        if(!view.sel) view.sel = {};
+        if(view.sel[id]) delete view.sel[id]; else view.sel[id] = 1;
+        render();
+        break;
+      }
+      view.open[id] = !view.open[id]; render(); break;
     case 'pre': cyclePre(id); break;
     case 'post': cyclePost(id); break;
     case 'tag': toggleTag(id, v); break;
@@ -2364,10 +2940,16 @@ function tick(){
   render();
   IMG.load().then(function(){
     if(view.tab==='check' || view.tab==='mgmt') render();
+    cloudStart();
   });
 })();
 
-window.__jbs = {state:function(){ return {items:S.items, events:S.events, active:S.active, mode:mode.kind, scope:scopeId(), photos:Object.keys(IMG.all())}; }};
+window.__jbs = {state:function(){ return {items:S.items, events:S.events, active:S.active, mode:mode.kind, scope:scopeId(), photos:Object.keys(IMG.all())}; },
+  cloud:function(){ return {room:CLOUD.room, status:CLOUD.status, rev:CLOUD.rev, lastSave:CLOUD.lastSave, err:CLOUD.lastErr, base:!!CLOUD.base}; },
+  dirty:function(){ return {flag:dirtyNow(), photoDirty:Object.keys(photoDirty)}; },
+  snap:function(){ return snapLocal(); },
+  flush:function(){ return saveNow(); },
+  pull:function(){ return pull(true); }};
 
 })();
 </script>
