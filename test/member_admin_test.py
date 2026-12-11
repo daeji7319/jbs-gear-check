@@ -70,6 +70,23 @@ def pin(page, digits):
         page.click('[data-act="pinKey"][data-v="%s"]' % k)
 
 
+def open_tt(page):
+    """타임테이블 줄이 있는 행사 칩을 찾아 타임테이블 서브탭을 연다. 줄 수를 돌려준다."""
+    n = len(page.query_selector_all('#ctx [data-act="pickCtx"]'))
+    for i in range(n):
+        chips = page.query_selector_all('#ctx [data-act="pickCtx"]')
+        chips[i].click()
+        page.wait_for_timeout(700)
+        page.click('[data-act="subTab"][data-v="tt"]')
+        page.wait_for_timeout(500)
+        rows = page.evaluate("() => document.querySelectorAll('.ttrow').length")
+        if rows:
+            return rows
+        page.click('[data-act="subTab"][data-v="gear"]')
+        page.wait_for_timeout(300)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--room', default='jbs-selftest-' + str(int(time.time())))
@@ -141,10 +158,8 @@ def main():
         page.wait_for_timeout(250)
 
         # 행사 타임테이블 = 보기 + 완료 체크
-        page.click('#ctx [data-act="pickCtx"]')
-        page.wait_for_timeout(700)
-        page.click('[data-act="subTab"][data-v="tt"]')
-        page.wait_for_timeout(600)
+        rows = open_tt(page)
+        log.ok(rows > 0, '타임테이블 있는 행사 열기', rows)
         tt = page.evaluate("""() => ({
           addBtn: !!document.querySelector('[data-act=newTT]'),
           seedBtn: !!document.querySelector('[data-act=seedTT]'),

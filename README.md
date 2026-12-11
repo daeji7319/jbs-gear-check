@@ -17,7 +17,11 @@
 - 390×844 모바일 최적화 + PC 반응형, 어두운 무대·야외에서도 읽히는 고대비 UI(라이트/다크 지원)
 
 ## 실행
-`index.html` 하나로 동작합니다. GitHub Pages: https://daeji7319.github.io/jbs-gear-check/
+`index.html` 하나로 동작합니다.
+- **부원 공유용 (ID 없는 주소)**: https://jbs-gear-check.vercel.app/
+- GitHub Pages: https://daeji7319.github.io/jbs-gear-check/
+
+두 주소 모두 같은 클라우드 방(`jinyang-jbs`)을 쓰므로 어느 쪽으로 열어도 장비·체크·타임테이블이 같습니다. `공유 링크 복사`는 지금 열고 있는 주소 기준으로 복사됩니다(Vercel에서 열면 `https://jbs-gear-check.vercel.app/?room=jinyang-jbs`).
 
 ## 저장
 - 장비·행사·담당자·체크 기록·타임테이블: 브라우저 localStorage (`jbs:chk:@all:*` = 전체 장비 상시 상태, `jbs:tt:{행사ID}` = 행사 타임테이블)
