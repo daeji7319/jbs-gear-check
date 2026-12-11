@@ -59,7 +59,34 @@ h1,h2,h3,p{margin:0}
 .lamp{width:9px;height:9px;border-radius:50%;background:var(--rail-issue);box-shadow:0 0 0 3px rgba(216,74,63,.18);animation:breathe 2.6s ease-in-out infinite;flex:0 0 auto}
 @keyframes breathe{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion: reduce){.lamp{animation:none}}
-.clock{font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:17px;font-weight:600;letter-spacing:.06em;color:var(--ink3);font-variant-numeric:tabular-nums}
+.clock{font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:17px;font-weight:600;letter-spacing:.06em;color:var(--ink3);font-variant-numeric:tabular-nums;flex:0 0 auto}
+/* header right group + admin lock */
+.hdr-r{display:flex;align-items:center;gap:7px;margin-left:auto;min-width:0}
+.hdr-top .logo{min-width:0}
+.hdr-top .logo span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.abadge{
+  display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap;
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em;
+  padding:4px 8px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--ink3);min-height:24px;
+}
+.abadge.on{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
+.adminmode .hdr{border-bottom-color:var(--brand-line)}
+@media (max-width:375px){ .clock{display:none} }
+
+/* admin PIN sheet */
+.pin-dots{display:flex;gap:9px;justify-content:center;margin:16px 0 4px;min-height:14px}
+.pin-dots i{width:12px;height:12px;border-radius:50%;border:1px solid var(--line2);background:transparent}
+.pin-dots i.on{background:var(--brand);border-color:var(--brand)}
+.pin-err{min-height:18px;margin-top:6px;text-align:center;font-size:12px;font-weight:800;color:var(--bad-ink)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.pin-pad button{
+  min-height:52px;border-radius:12px;border:1px solid var(--line2);background:var(--surface2);
+  font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);
+}
+.pin-pad button:active{background:var(--surface3)}
+.pin-pad button.fn{font-size:17px;color:var(--ink2)}
+.pin-pad button.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-size:15px}
 /* context bar: 전체 장비 ↔ 행사 */
 .ctx{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:10px;min-width:0;padding-bottom:1px}
 .ctx::-webkit-scrollbar{display:none}
@@ -512,8 +539,11 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
   <header class="hdr">
     <div class="hdr-top">
       <div class="logo"><span class="lamp" aria-hidden="true"></span><span>방송부 장비 체크</span></div>
-      <button class="cbadge" id="cbadge" data-act="cloudSheet" title="클라우드 저장 상태">☁️ 연결 중</button>
-      <div class="clock" id="clock">--:--</div>
+      <div class="hdr-r">
+        <button class="cbadge" id="cbadge" data-act="cloudSheet" title="클라우드 저장 상태">☁️ 연결 중</button>
+        <button class="abadge" id="abadge" data-act="adminTap" title="관리자 PIN으로 잠금 해제">🔒 관리자</button>
+        <div class="clock" id="clock">--:--</div>
+      </div>
     </div>
     <div class="ctx" id="ctx" aria-label="관리 범위 선택"></div>
   </header>
@@ -557,6 +587,91 @@ var view = {
   open:{}, edit:null, pickMode:'all', sub:'gear', ttEdit:null,
   cal:{y:0, m:0, sel:''}
 };
+
+/* ============ 관리자 모드 (PIN 잠금) ============
+   기본 = 부원(비관리자) 모드: 체크·타임테이블·담당 현황·인수인계만
+   🔒 관리자 → PIN 인증 시 추가·수정·삭제·다중선택·관리 탭이 열린다.
+   인증은 이 기기에 유지(localStorage), PIN은 클라우드 방 문서(pin)에 함께 저장. */
+var K_ADMIN = 'jbs:admin';
+var DEFAULT_PIN = '7319';
+var pinDoc = '';                       /* 클라우드 방에 저장된 비밀번호 (없으면 기본값) */
+var ADMIN = {on:false, buf:'', err:''}; 
+function isAdmin(){ return ADMIN.on; }
+function adminPin(){ return pinDoc || DEFAULT_PIN; }
+function adminLoad(){
+  var v = null;
+  try{ v = localStorage.getItem(K_ADMIN); }catch(e){}
+  ADMIN.on = (v==='1');
+}
+function setAdmin(on){
+  ADMIN.on = !!on;
+  try{
+    if(ADMIN.on) localStorage.setItem(K_ADMIN,'1');
+    else localStorage.removeItem(K_ADMIN);
+  }catch(e){}
+  if(!ADMIN.on){
+    if(view.tab==='mgmt') view.tab = 'check';
+    view.edit = null; view.ttEdit = null; view.selMode = false; view.sel = {};
+  }
+  render();
+}
+function renderAdminBadge(){
+  var b = document.getElementById('abadge');
+  if(!b) return;
+  b.textContent = ADMIN.on ? '🔓 관리자' : '🔒 관리자';
+  b.className = 'abadge' + (ADMIN.on ? ' on' : '');
+  b.title = ADMIN.on ? '관리자 모드 — 눌러서 잠그기' : '관리자 PIN으로 잠금 해제';
+  b.setAttribute('aria-pressed', ADMIN.on ? 'true' : 'false');
+}
+/* PIN 입력 시트 (숫자 키패드) */
+function paintPin(){
+  var d = document.getElementById('pinDots');
+  if(d){
+    var n = Math.max(4, ADMIN.buf.length), s = '';
+    for(var i=0;i<n;i++) s += '<i'+(i<ADMIN.buf.length?' class="on"':'')+'></i>';
+    d.innerHTML = s;
+  }
+  var er = document.getElementById('pinErr');
+  if(er) er.textContent = ADMIN.err || '';
+}
+function pinPush(k){
+  ADMIN.err = '';
+  if(k==='del') ADMIN.buf = ADMIN.buf.slice(0,-1);
+  else if(ADMIN.buf.length<12) ADMIN.buf += k;
+  paintPin();
+}
+function pinSubmit(){
+  if(!ADMIN.buf){ ADMIN.err = '비밀번호를 입력해 주세요'; paintPin(); return; }
+  if(ADMIN.buf === adminPin()){
+    ADMIN.buf = ''; ADMIN.err = '';
+    closeModal();
+    setAdmin(true);
+    toast('🔓 관리자 모드로 열었어요');
+    return;
+  }
+  ADMIN.buf = '';
+  ADMIN.err = '비밀번호가 맞지 않아요';
+  paintPin();
+}
+function openPinSheet(){
+  ADMIN.buf = ''; ADMIN.err = '';
+  var pad = ['1','2','3','4','5','6','7','8','9','del','0','ok'].map(function(k){
+    if(k==='del') return '<button class="fn" data-act="pinKey" data-v="del" aria-label="지우기">⌫</button>';
+    if(k==='ok') return '<button class="primary" data-act="pinKey" data-v="ok">확인</button>';
+    return '<button data-act="pinKey" data-v="'+k+'" aria-label="'+k+'">'+k+'</button>';
+  }).join('');
+  openSheet('<h2>🔒 관리자</h2>'+
+    '<p>부원 화면에서는 장비·행사 추가와 수정·삭제가 잠겨 있어요. 관리자 비밀번호를 넣으면 관리 기능이 열립니다.</p>'+
+    '<div class="pin-dots" id="pinDots" aria-hidden="true"></div>'+
+    '<div class="pin-err" id="pinErr" role="status"></div>'+
+    '<div class="pin-pad">'+pad+'</div>'+
+    '<div class="btnrow"><button class="btn ghost" data-act="closeModal">취소</button></div>');
+  paintPin();
+}
+function adminNeed(){
+  toast('관리자만 할 수 있어요');
+  openPinSheet();
+}
 
 /* ============ seed ============ */
 function seedTTRows(){
@@ -626,6 +741,7 @@ function seedData(){
 }
 
 function boot(){
+  adminLoad();
   var hasItems = null;
   try{ hasItems = localStorage.getItem(K.items); }catch(e){}
   if(!hasItems){
@@ -788,7 +904,7 @@ function sb(path, opt){
 function statusText(s){
   if(s==='saved') return '☁️ 저장됨';
   if(s==='saving') return '⏳ 저장 중';
-  if(s==='offline') return '⚠️ 오프라인(로컬 저장)';
+  if(s==='offline') return '⚠️ 오프라인';
   return '☁️ 연결 중';
 }
 function setStatus(s){
@@ -816,7 +932,7 @@ function canon(v){
 /* 이 기기의 상태를 하나의 문서로 */
 function snapLocal(){
   var doc = {v:2, cats:clone(S.cats), people:clone(S.people), items:clone(S.items), events:clone(S.events),
-             hist:clone(LS.get(K.hist, [])), tt:{}, chk:{}};
+             hist:clone(LS.get(K.hist, [])), tt:{}, chk:{}, pin:adminPin()};
   try{
     for(var i=0;i<localStorage.length;i++){
       var k = localStorage.key(i);
@@ -842,6 +958,7 @@ function applyDoc(doc){
   if(!doc) return;
   applying++;
   try{
+    if(typeof doc.pin==='string' && doc.pin) pinDoc = doc.pin;
     S.cats = clone(Array.isArray(doc.cats) ? doc.cats : []);
     S.people = clone(Array.isArray(doc.people) ? doc.people : []);
     S.items = clone(Array.isArray(doc.items) ? doc.items : []);
@@ -922,10 +1039,19 @@ function mergeChk(bN, mN, tN){
   });
   return out;
 }
+/* 관리자 비밀번호 병합: 이 기기에서 바꿨으면 이 기기, 아니면 클라우드 값 */
+function pinMerge(base, mine, theirs){
+  var b = base && base.pin, m = mine && mine.pin, t = theirs && theirs.pin;
+  if(m && b && m!==b) return m;
+  if(t) return t;
+  if(m) return m;
+  return '';
+}
 function mergeDoc(base, mine, theirs){
   base = base||{}; theirs = theirs||{};
   return {
     v:2,
+    pin: pinMerge(base, mine, theirs),
     cats: mergeArr(base.cats, mine.cats, theirs.cats),
     people: mergeArr(base.people, mine.people, theirs.people),
     items: mergeArr(base.items, mine.items, theirs.items),
@@ -1423,11 +1549,14 @@ var TABS = [
   {id:'handoff', label:'인수인계', path:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.7M8.2 13.1l7.6 3.7"/>'},
   {id:'mgmt', label:'관리', path:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1" fill="var(--surface)"/><circle cx="15.5" cy="12" r="2.1" fill="var(--surface)"/><circle cx="7.5" cy="17" r="2.1" fill="var(--surface)"/>'}
 ];
+function visibleTabs(){
+  return TABS.filter(function(t){ return t.id!=='mgmt' || isAdmin(); });
+}
 function renderTabs(){
   var st = stats();
   var alert = st.bad + st.miss;
   var h = '';
-  TABS.forEach(function(t){
+  visibleTabs().forEach(function(t){
     var on = view.tab===t.id;
     h += '<button class="tab'+(on?' on':'')+'" data-act="tab" data-id="'+t.id+'"'+(on?' aria-current="page"':'')+'>'+
       '<svg viewBox="0 0 24 24">'+t.path+'</svg><span>'+t.label+'</span>'+
@@ -1453,7 +1582,7 @@ function renderHeader(){
       (on && e.date ? '<span class="d">'+dday(e.date)+'</span>' : '')+
     '</button>';
   });
-  h += '<button class="cbtn add" data-act="newEventSheet">＋ 행사</button>';
+  if(isAdmin()) h += '<button class="cbtn add" data-act="newEventSheet">＋ 행사</button>';
   var ctx = document.getElementById('ctx');
   ctx.innerHTML = h;
   var on = ctx.querySelector('.cbtn.on');
@@ -1475,30 +1604,33 @@ function tglHTML(kind, val, itemId){
     '<span class="v"><i class="led"></i>'+label+'</span></button>';
 }
 function moreHTML(it, c){
-  var owners = S.people.map(function(p){
-    return '<button class="chip sm'+(c.owner===p.id?' on':'')+'" data-act="owner" data-id="'+it.id+'" data-v="'+p.id+'">'+esc(p.name)+'</button>';
-  }).join('');
-  owners += '<button class="chip sm'+(c.owner===''?' on':'')+'" data-act="owner" data-id="'+it.id+'" data-v="">미배정</button>';
+  var adm = isAdmin();
+  var owners = adm
+    ? S.people.map(function(p){
+        return '<button class="chip sm'+(c.owner===p.id?' on':'')+'" data-act="owner" data-id="'+it.id+'" data-v="'+p.id+'">'+esc(p.name)+'</button>';
+      }).join('') + '<button class="chip sm'+(c.owner===''?' on':'')+'" data-act="owner" data-id="'+it.id+'" data-v="">미배정</button>'
+    : '<span class="chip sm">'+esc(pname(c.owner))+'</span>';
   var tags = TAGS.map(function(t){
     var on = c.tags.indexOf(t)>=0;
     return '<button class="tag'+(on?' on':'')+'" data-act="tag" data-id="'+it.id+'" data-v="'+esc(t)+'">'+esc(t)+'</button>';
   }).join('');
   var stamp = [c.preAt ? '점검 '+hm(c.preAt) : '', c.postAt ? '반납 '+hm(c.postAt) : ''].filter(Boolean).join(' · ');
-  var locTxt = it.loc ? ('📍 '+esc(it.loc)) : '📍 위치 등록';
+  var hasLoc = !!(it.loc || photoOf(it.id));
+  var locTxt = it.loc ? ('📍 '+esc(it.loc)) : (adm ? '📍 위치 등록' : '📍 위치 미등록');
   return '<div class="more">'+
-    '<div class="cact top">'+
+    (adm ? '<div class="cact top">'+
       '<button class="sm" data-act="editItem" data-id="'+it.id+'">수정</button>'+
       '<button class="sm" data-act="loc" data-id="'+it.id+'">위치·사진</button>'+
       (mode.kind==='event' ? '<button class="sm" data-act="excl" data-id="'+it.id+'">행사에서 빼기</button>' : '')+
       '<button class="sm danger" data-act="delItem" data-id="'+it.id+'">삭제</button>'+
-    '</div>'+
+    '</div>' : '')+
     '<div class="mrow"><span class="mlab">담당</span><div class="chips wrap">'+owners+'</div></div>'+
-    '<div class="mrow"><span class="mlab">위치</span><div class="chips wrap">'+
-      '<button class="chip sm" data-act="loc" data-id="'+it.id+'">'+locTxt+(photoOf(it.id)?' 📷':'')+'</button></div></div>'+
+    ((adm || hasLoc) ? '<div class="mrow"><span class="mlab">위치</span><div class="chips wrap">'+
+      '<button class="chip sm" data-act="loc" data-id="'+it.id+'">'+locTxt+(photoOf(it.id)?' 📷':'')+'</button></div></div>' : '')+
     '<div class="mrow"><span class="mlab">태그</span><div class="chips wrap">'+tags+'</div></div>'+
     '<textarea class="memo" data-memo="'+it.id+'" rows="2" placeholder="상태 메모 (예: 3번 페이더 노이즈, 교체 필요)">'+esc(c.memo)+'</textarea>'+
     '<div class="mact"><span class="stamp">'+esc(stamp)+'</span>'+
-      '<button class="link" data-act="resetOne" data-id="'+it.id+'">상태 초기화</button>'
+      (adm ? '<button class="link" data-act="resetOne" data-id="'+it.id+'">상태 초기화</button>' : '')
     +'</div></div>';
 }
 function cardHTML(it){
@@ -1550,10 +1682,10 @@ function ttRowHTML(r){
       '<div class="tttitle">'+esc(r.title||'(이름 없음)')+'</div>'+
       (r.note ? '<div class="ttnote">'+esc(r.note)+'</div>' : '')+
     '</div>'+
-    '<div class="ttact">'+
+    (isAdmin() ? '<div class="ttact">'+
       '<button class="sm" data-act="editTT" data-id="'+esc(r.id)+'">수정</button>'+
       '<button class="sm danger" data-act="delTT" data-id="'+esc(r.id)+'">삭제</button>'+
-    '</div>'+
+    '</div>' : '')+
   '</div>';
 }
 function ttFormHTML(r){
@@ -1576,10 +1708,13 @@ function renderTT(){
   var done = rows.filter(function(r){ return r.done; }).length;
   var h = subBarHTML();
 
-  if(view.ttEdit && !view.ttEdit.id){
-    h += '<div style="margin-bottom:12px">'+ttFormHTML(null)+'</div>';
-  } else {
-    h += '<button class="btn primary" style="width:100%" data-act="newTT">＋ 일정 추가</button>';
+  if(!isAdmin()) view.ttEdit = null;
+  if(isAdmin()){
+    if(view.ttEdit && !view.ttEdit.id){
+      h += '<div style="margin-bottom:12px">'+ttFormHTML(null)+'</div>';
+    } else {
+      h += '<button class="btn primary" style="width:100%" data-act="newTT">＋ 일정 추가</button>';
+    }
   }
 
   h += '<div class="ttsum">'+
@@ -1588,8 +1723,12 @@ function renderTT(){
   '</div>';
 
   if(!rows.length){
-    h += '<div class="empty"><b>아직 타임테이블이 없어요</b>위 <b style="display:inline;font-size:inherit">＋ 일정 추가</b>로 시간·프로그램·큐 메모를 넣으면 시간순으로 정렬돼요.</div>'+
-      '<button class="btn ghost" style="width:100%" data-act="seedTT">예시 큐시트 3줄로 시작하기</button>';
+    if(isAdmin()){
+      h += '<div class="empty"><b>아직 타임테이블이 없어요</b>위 <b style="display:inline;font-size:inherit">＋ 일정 추가</b>로 시간·프로그램·큐 메모를 넣으면 시간순으로 정렬돼요.</div>'+
+        '<button class="btn ghost" style="width:100%" data-act="seedTT">예시 큐시트 3줄로 시작하기</button>';
+    } else {
+      h += '<div class="empty"><b>아직 타임테이블이 없어요</b>관리자가 시간표를 넣으면 여기에 순서대로 보입니다.</div>';
+    }
   } else {
     h += '<div class="ttlist">'+rows.map(function(r){
       if(view.ttEdit && view.ttEdit.id===r.id) return ttFormHTML(r);
@@ -1607,16 +1746,17 @@ function renderCheck(){
   var ev = activeEvent();
   var h = subBarHTML();
 
-  h += '<div class="acts2">'+
-    '<button class="btn primary" data-act="newItemHere">＋ 장비 추가</button>'+
-    '<button class="btn" data-act="newEventSheet">＋ 행사 추가</button>'+
-    '<button class="btn selbtn'+(view.selMode?' primary':'')+'" data-act="selMode">'+(view.selMode?'✕ 선택 끄기':'☑️ 선택')+'</button>'+
-  '</div>';
+  if(isAdmin()){
+    h += '<div class="acts2">'+
+      '<button class="btn primary" data-act="newItemHere">＋ 장비 추가</button>'+
+      '<button class="btn" data-act="newEventSheet">＋ 행사 추가</button>'+
+      '<button class="btn selbtn'+(view.selMode?' primary':'')+'" data-act="selMode">'+(view.selMode?'✕ 선택 끄기':'☑️ 선택')+'</button>'+
+    '</div>';
 
-  if(view.edit && view.edit.kind==='item' && !view.edit.id){
-    h += '<div class="cardform">'+itemFormHTML(null)+'</div>';
+    if(view.edit && view.edit.kind==='item' && !view.edit.id){
+      h += '<div class="cardform">'+itemFormHTML(null)+'</div>';
+    }
   }
-
   h += '<p class="scopeline">'+(evMode
       ? ('“'+esc(ev?ev.name:'행사')+'” 행사 장비 '+st.total+'개'+(ev&&ev.date?' · '+esc(ev.date)+(dday(ev.date)?' ('+dday(ev.date)+')':''):''))
       : ('전체 장비 상시 관리 · '+st.total+'개 — 행사가 있으면 위 행사 칩을 눌러 그 행사만 점검·반납할 수 있어요.'))+'</p>';
@@ -1646,13 +1786,16 @@ function renderCheck(){
 
   var list = filteredList();
 
-  h += '<p class="legend">'+(evMode
-    ? '점검 = 행사 전 · 반납 = 행사 후 · 상태 버튼을 누르면 다음 단계로 바뀝니다 ( + 를 누르면 담당·위치·태그·메모·수정·삭제)'
-    : '점검 = 상시 상태 확인 · 반납 = 제자리 반납 · 버튼을 누르면 다음 단계로 바뀝니다 ( + 를 누르면 담당·위치·태그·메모·수정·삭제)')+'</p>';
+  var legendTip = (evMode
+    ? '점검 = 행사 전 · 반납 = 행사 후 · 상태 버튼을 누르면 다음 단계로 바뀝니다'
+    : '점검 = 상시 상태 확인 · 반납 = 제자리 반납 · 버튼을 누르면 다음 단계로 바뀝니다') +
+    (isAdmin() ? ' ( + 를 누르면 담당·위치·태그·메모·수정·삭제)' : ' ( + 를 누르면 위치·태그·메모)');
+  h += '<p class="legend">'+legendTip+'</p>';
 
   if(!list.length){
     h += '<div class="empty"><b>'+(evMode?'이 행사에 담긴 장비가 없어요':'조건에 맞는 장비가 없어요')+'</b>'+
-      (evMode?'다른 행사 칩으로 바꾸거나, 위 ＋ 행사로 다시 만들어 보세요.':'필터를 바꾸거나, 위 ＋ 장비 추가로 장비를 넣어 보세요.')+'</div>';
+      (evMode ? (isAdmin()?'다른 행사 칩으로 바꾸거나, 위 ＋ 행사로 다시 만들어 보세요.':'다른 행사 칩으로 바꿔 보세요.')
+              : (isAdmin()?'필터를 바꾸거나, 위 ＋ 장비 추가로 장비를 넣어 보세요.':'필터를 바꿔 보세요.'))+'</div>';
   } else {
     h += '<div class="list">';
     S.cats.forEach(function(cat){
@@ -1673,7 +1816,7 @@ function renderCheck(){
     h += '</div>';
   }
 
-  var excl = evMode ? S.items.filter(function(it){ return getChk(it.id).off; }) : [];
+  var excl = (evMode && isAdmin()) ? S.items.filter(function(it){ return getChk(it.id).off; }) : [];
   if(excl.length){
     h += '<details class="excl"><summary>이 행사에서 뺴둔 장비 '+excl.length+'개</summary>'+
       excl.map(function(it){
@@ -1786,7 +1929,7 @@ function renderPeople(){
 
   if(!rows.length){
     h += '<div class="empty"><b>'+(view.pfilter==='all'?'담당자가 없어요':'해당하는 담당자가 없어요')+'</b>'+
-      (view.pfilter==='all'?'관리 탭에서 담당자를 추가하세요.':'필터를 풀면 전체 담당자를 볼 수 있어요.')+'</div>';
+      (view.pfilter==='all' ? (isAdmin()?'관리 탭에서 담당자를 추가하세요.':'아직 등록된 담당자가 없어요.') : '필터를 풀면 전체 담당자를 볼 수 있어요.')+'</div>';
   } else {
     h += '<div class="plist">'+rows.map(function(r){ return personCard(r.id, r.p, r.s); }).join('')+'</div>';
     h += '<p class="tip">담당자를 누르면 그 담당자 장비만 체크 탭에 모아 보여 줍니다.</p>';
@@ -1943,7 +2086,7 @@ function renderHandoff(){
         '<div class="rec-meta">점검 '+r.pre+'/'+r.total+' · 반납 '+r.post+'/'+r.total+' · 이상 '+(r.bad||[]).length+' · 미반납 '+(r.miss||[]).length+'</div>'+
         (r.memo ? '<div class="rec-memo">'+esc(r.memo)+'</div>' : '')+
         '<div class="rec-act"><button class="sm" data-act="copyRec" data-id="'+r.id+'">텍스트 복사</button>'+
-          '<button class="sm danger" data-act="delRec" data-id="'+r.id+'">삭제</button></div>'+
+          (isAdmin()?'<button class="sm danger" data-act="delRec" data-id="'+r.id+'">삭제</button>':'')+'</div>'+
       '</div>';
     }).join('');
   }
@@ -2023,8 +2166,8 @@ function renderCalendar(){
     '<span>행사 '+list.length+'개</span></div>';
 
   if(!list.length){
-    h += '<div class="empty" style="margin:14px 0"><b>이 날짜에 잡힌 행사가 없어요</b>현장에서 바로 행사를 만들 수 있습니다.</div>'+
-      '<button class="btn" style="width:100%" data-act="newEventOn" data-id="'+esc(sel)+'">+ 이 날짜로 새 행사 추가</button>';
+    h += '<div class="empty" style="margin:14px 0"><b>이 날짜에 잡힌 행사가 없어요</b>'+(isAdmin()?'현장에서 바로 행사를 만들 수 있습니다.':'다른 날짜를 눌러 보세요.')+'</div>'+
+      (isAdmin()?'<button class="btn" style="width:100%" data-act="newEventOn" data-id="'+esc(sel)+'">+ 이 날짜로 새 행사 추가</button>':'');
   } else {
     h += list.map(function(e){
       var s = statsFor(e.id);
@@ -2035,15 +2178,16 @@ function renderCalendar(){
         '<div class="pbar"><span class="k">점검</span><i><b style="width:'+pctOf(s.pre,s.total)+'%"></b></i><span class="v">'+s.pre+'/'+s.total+' · '+pctOf(s.pre,s.total)+'%</span></div>'+
         '<div class="pbar post"><span class="k">반납</span><i><b style="width:'+pctOf(s.post,s.total)+'%"></b></i><span class="v">'+s.post+'/'+s.total+' · '+pctOf(s.post,s.total)+'%</span></div>'+
         '<div class="btnrow"><button class="btn primary wide" data-act="openEvent" data-id="'+e.id+'">체크리스트 열기</button>'+
-          '<button class="btn wide" data-act="editEventFromCal" data-id="'+e.id+'">일정 수정</button></div>'+
+          (isAdmin()?'<button class="btn wide" data-act="editEventFromCal" data-id="'+e.id+'">일정 수정</button>':'')+'</div>'+
       '</div>';
     }).join('')+
-    '<button class="btn ghost" style="width:100%;margin-top:2px" data-act="newEventOn" data-id="'+esc(sel)+'">+ 이 날짜로 새 행사 추가</button>';
+    (isAdmin()?'<button class="btn ghost" style="width:100%;margin-top:2px" data-act="newEventOn" data-id="'+esc(sel)+'">+ 이 날짜로 새 행사 추가</button>':'');
   }
 
   var undated = S.events.filter(function(e){ return !e.date; });
   if(undated.length){
-    h += '<div class="calnote">날짜 없는 행사 '+undated.length+'개 — '+esc(undated.map(function(e){return e.name;}).join(', '))+'<br>관리 탭에서 날짜를 넣으면 달력에 표시됩니다.</div>';
+    h += '<div class="calnote">날짜 없는 행사 '+undated.length+'개 — '+esc(undated.map(function(e){return e.name;}).join(', '))+
+      (isAdmin()?'<br>관리 탭에서 날짜를 넣으면 달력에 표시됩니다.':'')+'</div>';
   }
   h += '</div></div>';
   main.innerHTML = h;
@@ -2121,6 +2265,7 @@ function personRowHTML(p){
     '<button class="sm danger" data-act="delPerson" data-id="'+p.id+'">삭제</button></div></div>';
 }
 function renderMgmt(){
+  if(!isAdmin()) return;
   var main = document.getElementById('main');
   var h = '';
   h += '<div class="seg">'+
@@ -2215,6 +2360,17 @@ function renderMgmt(){
       '</form>'+
       '<p style="margin-top:12px">기본 방은 <b>jinyang-jbs</b>예요. 부원에게 공유 링크를 보내면 로그인 없이 같은 장비·체크·타임테이블·위치 사진을 함께 보고 고칠 수 있습니다. 방 코드를 바꾸면 이 기기 내용을 새 방으로 올리고 다시 시작합니다.</p>'+
       '</div></div>';
+    h += '<div class="sect"><h2>관리자 비밀번호</h2><div class="databox">'+
+      '<p>부원은 장비·행사 추가와 수정·삭제를 할 수 없고, 점검·반납 체크와 타임테이블·위치 사진 보기, 인수인계 기록만 할 수 있습니다. 관리 기능은 이 비밀번호로 잠겨 있어요. 바꾼 비밀번호는 클라우드 방에도 저장되어 다른 기기에서도 새 비밀번호로 열립니다.</p>'+
+      '<div class="kv"><span>지금 비밀번호</span><b>'+(pinDoc?'바꾼 비밀번호 사용 중':'기본값 사용 중')+'</b></div>'+
+      '<form data-form="pinChange" autocomplete="off" style="margin-top:11px">'+
+        '<label class="field"><span>새 비밀번호 (숫자 4~8자리)</span>'+
+          '<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="예) 7319" required></label>'+
+        '<label class="field"><span>한 번 더 입력</span>'+
+          '<input name="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="같은 번호" required></label>'+
+        '<button class="btn primary" type="submit" style="width:100%">비밀번호 변경</button>'+
+      '</form>'+
+      '</div></div>';
     h += '<div class="sect"><h2>초기화</h2><div class="databox">'+
       '<p>장비·행사·체크 기록·위치 사진을 모두 지우고 기본 프리셋으로 되돌립니다. 되돌릴 수 없으니 먼저 JSON 백업을 받아 두세요. (사진은 백업 파일에 포함되지 않습니다)</p>'+
       '<button class="btn danger" style="width:100%" data-act="wipe">전체 초기화</button></div></div>';
@@ -2227,6 +2383,8 @@ function renderMgmt(){
 
 /* ============ render ============ */
 function render(){
+  if(!isAdmin() && view.tab==='mgmt') view.tab = 'check';
+  renderAdminBadge();
   renderHeader();
   if(view.tab==='check') renderCheck();
   else if(view.tab==='cal') renderCalendar();
@@ -2234,7 +2392,8 @@ function render(){
   else if(view.tab==='handoff') renderHandoff();
   else renderMgmt();
   renderTabs();
-  document.body.classList.toggle('selmode', !!(view.selMode && view.tab==='check' && !(mode.kind==='event' && view.sub==='tt')));
+  document.body.classList.toggle('adminmode', isAdmin());
+  document.body.classList.toggle('selmode', !!(isAdmin() && view.selMode && view.tab==='check' && !(mode.kind==='event' && view.sub==='tt')));
 }
 
 /* ============ actions ============ */
@@ -2298,18 +2457,29 @@ function openLoc(itemId){
   var it = itemById(itemId);
   if(!it) return;
   var ph = photoOf(itemId);
+  var adm = isAdmin();
   var h = '<h2>📍 '+esc(it.name)+'</h2>';
-  h += '<label class="field" style="margin-top:10px"><span>보관 위치</span>'+
-    '<input id="locInput" value="'+esc(it.loc||'')+'" placeholder="예) 방송실 철제 캐비닛 2단"></label>';
+  if(adm){
+    h += '<label class="field" style="margin-top:10px"><span>보관 위치</span>'+
+      '<input id="locInput" value="'+esc(it.loc||'')+'" placeholder="예) 방송실 철제 캐비닛 2단"></label>';
+  } else {
+    h += '<div class="databox" style="margin-top:10px"><div class="kv"><span>보관 위치</span><b>'+esc(it.loc||'미등록')+'</b></div></div>';
+  }
   if(ph){
     h += '<img class="bigphoto" src="'+ph+'" alt="'+esc(it.name)+' 보관 위치 사진">';
   } else {
-    h += '<div class="photo-empty">📷 아직 등록된 위치 사진이 없어요.<br>현장에서 한 장 찍어 두면 다음 사람이 바로 찾습니다.</div>';
+    h += adm
+      ? '<div class="photo-empty">📷 아직 등록된 위치 사진이 없어요.<br>현장에서 한 장 찍어 두면 다음 사람이 바로 찾습니다.</div>'
+      : '<div class="photo-empty">📷 아직 등록된 위치 사진이 없어요.</div>';
   }
-  h += '<div class="btnrow"><button class="btn ghost" data-act="photoAdd" data-id="'+itemId+'">📷 '+(ph?'사진 변경':'사진 촬영')+'</button>'+
-       '<button class="btn primary" data-act="saveLoc" data-id="'+itemId+'">위치 저장</button></div>';
-  h += '<div class="btnrow"><button class="btn ghost" data-act="closeModal">닫기</button>'+
-       (ph?'<button class="btn danger" data-act="photoDel" data-id="'+itemId+'">사진 삭제</button>':'')+'</div>';
+  if(adm){
+    h += '<div class="btnrow"><button class="btn ghost" data-act="photoAdd" data-id="'+itemId+'">📷 '+(ph?'사진 변경':'사진 촬영')+'</button>'+
+         '<button class="btn primary" data-act="saveLoc" data-id="'+itemId+'">위치 저장</button></div>';
+    h += '<div class="btnrow"><button class="btn ghost" data-act="closeModal">닫기</button>'+
+         (ph?'<button class="btn danger" data-act="photoDel" data-id="'+itemId+'">사진 삭제</button>':'')+'</div>';
+  } else {
+    h += '<div class="btnrow"><button class="btn ghost" data-act="closeModal">닫기</button></div>';
+  }
   openSheet(h);
 }
 function saveLoc(itemId){
@@ -2519,7 +2689,7 @@ function wipeAll(){
   confirmBox('전체 초기화', '모든 장비·행사·체크 기록·타임테이블·위치 사진을 지우고 기본 프리셋으로 돌아갑니다. 되돌릴 수 없어요.', '초기화', function(){
     try{
       Object.keys(localStorage).forEach(function(k){
-        if(k.indexOf('jbs:')===0 && k.indexOf('jbs:img:')!==0) localStorage.removeItem(k);
+        if(k.indexOf('jbs:')===0 && k.indexOf('jbs:img:')!==0 && k!==K_ADMIN) localStorage.removeItem(k);
       });
     }catch(e){}
     IMG.clear();
@@ -2536,6 +2706,7 @@ function wipeAll(){
 function handleForm(f){
   var kind = f.getAttribute('data-form');
   var id = f.getAttribute('data-id');
+  if(!isAdmin() && kind!=='handover') return;
   var fd = new FormData(f);
   function val(n){ return (fd.get(n)||'').toString().trim(); }
 
@@ -2628,6 +2799,16 @@ function handleForm(f){
     view.edit = null; render(); toast(id?'카테고리를 수정했어요':'카테고리를 추가했어요');
   }
 
+  if(kind==='pinChange'){
+    var p1 = val('pin'), p2 = val('pin2');
+    if(!/^[0-9]{4,8}$/.test(p1)){ toast('비밀번호는 숫자 4~8자리로 넣어 주세요'); return; }
+    if(p1!==p2){ toast('두 번 입력한 비밀번호가 달라요'); return; }
+    pinDoc = p1;
+    markDirty();
+    render();
+    toast('관리자 비밀번호를 바꿨어요 — 클라우드에도 저장됩니다');
+  }
+
   if(kind==='room'){
     var rc = val('room');
     if(!/^[A-Za-z0-9_-]{2,40}$/.test(rc)){ toast('방 코드는 영문·숫자·-·_ 2~40자로 넣어 주세요'); return; }
@@ -2714,6 +2895,17 @@ function onFile(e){
 }
 
 /* ============ events (dom) ============ */
+/* 관리자만 실행할 수 있는 동작 (부원 화면에서는 버튼 자체가 숨겨짐) */
+var ADMIN_ACTS = {
+  selMode:1, selToggle:1, selAll:1, selNone:1, selDelete:1,
+  newEventSheet:1, newItemHere:1, pickMode:1, pickAll:1, pickEvent:1, evSheet:1,
+  newTT:1, seedTT:1, editTT:1, cancelTT:1, delTT:1,
+  goMgmt:1, mgmt:1, newEvent:1, editEvent:1, editEventFromCal:1, dupEvent:1, delEvent:1,
+  newEventOn:1, newItem:1, editItem:1, delItem:1, newPerson:1, editPerson:1, delPerson:1,
+  newCat:1, editCat:1, delCat:1, cancelEdit:1, excl:1, include:1, owner:1, resetOne:1,
+  saveLoc:1, photoAdd:1, photoDel:1, photoForForm:1, photoClearDraft:1,
+  delRec:1, export:1, import:1, wipe:1
+};
 function onClick(e){
   var el = e.target.closest('[data-act]');
   if(!el) return;
@@ -2721,7 +2913,19 @@ function onClick(e){
   var id = el.getAttribute('data-id');
   var v = el.getAttribute('data-v');
 
+  if(!isAdmin() && ADMIN_ACTS[act]){ adminNeed(); return; }
+
   switch(act){
+    case 'adminTap': {
+      if(ADMIN.on){ setAdmin(false); toast('🔒 관리자 모드를 잠갔어요'); }
+      else openPinSheet();
+      break;
+    }
+    case 'pinKey': {
+      if(v==='ok'){ pinSubmit(); break; }
+      pinPush(v);
+      break;
+    }
     case 'closeModal': closeModal(); break;
     case 'cloudSheet': cloudSheet(); break;
     case 'copyRoomLink': copyText(roomLink(), '공유 링크를 복사했어요 — 부원에게 보내면 바로 같은 방으로 열립니다'); break;
@@ -2933,6 +3137,13 @@ document.addEventListener('submit', function(e){
 });
 document.getElementById('fileIn').addEventListener('change', onFile);
 document.getElementById('photoIn').addEventListener('change', onPhotoPick);
+/* PIN 시트가 떠 있을 때 물리 키보드로도 입력 */
+document.addEventListener('keydown', function(e){
+  if(!document.getElementById('pinDots')) return;
+  if(/^[0-9]$/.test(e.key)){ pinPush(e.key); e.preventDefault(); }
+  else if(e.key==='Backspace'){ pinPush('del'); e.preventDefault(); }
+  else if(e.key==='Enter'){ pinSubmit(); e.preventDefault(); }
+});
 
 /* ============ clock ============ */
 function tick(){
@@ -2957,6 +3168,7 @@ function tick(){
 })();
 
 window.__jbs = {state:function(){ return {items:S.items, events:S.events, active:S.active, mode:mode.kind, scope:scopeId(), photos:Object.keys(IMG.all())}; },
+  admin:function(){ return {on:ADMIN.on, pin:adminPin(), pinSet:!!pinDoc}; },
   cloud:function(){ return {room:CLOUD.room, status:CLOUD.status, rev:CLOUD.rev, lastSave:CLOUD.lastSave, err:CLOUD.lastErr, base:!!CLOUD.base}; },
   dirty:function(){ return {flag:dirtyNow(), photoDirty:Object.keys(photoDirty)}; },
   snap:function(){ return snapLocal(); },
