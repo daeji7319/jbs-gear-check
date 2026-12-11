@@ -669,7 +669,7 @@ var view = {
 };
 
 /* ============ 관리자 모드 (PIN 잠금) ============
-   기본 = 부원(비관리자) 모드: 체크·타임테이블·담당 현황·인수인계만
+   기본 = 부원(비관리자) 모드: 체크·타임테이블·담당 현황·사용법·캘린더만
    🔒 관리자 → PIN 인증 시 추가·수정·삭제·다중선택·관리 탭이 열린다.
    인증은 이 기기에 유지(localStorage), PIN은 클라우드 방 문서(pin)에 함께 저장. */
 var K_ADMIN = 'jbs:admin';
@@ -1448,7 +1448,7 @@ function cloudWipePhotos(){
 function cloudSheet(){
   var st = statusText(CLOUD.status);
   var h = '<h2>☁️ 클라우드 저장</h2>'+
-    '<p>방송부원 모두가 같은 방으로 이어져 있어요. 링크만 열면 로그인 없이 같은 장비·체크·타임테이블·인수인계·위치 사진을 함께 보고 고칠 수 있습니다.</p>'+
+    '<p>방송부원 모두가 같은 방으로 이어져 있어요. 링크만 열면 로그인 없이 같은 장비·체크·타임테이블·사용법·위치 사진을 함께 보고 고칠 수 있습니다.</p>'+
     '<div class="databox" style="margin-top:10px">'+
       '<div class="kv"><span>상태</span><b>'+esc(st)+'</b></div>'+
       '<div class="kv"><span>방 코드</span><b>'+esc(CLOUD.room)+'</b></div>'+
@@ -1887,7 +1887,7 @@ function renderTT(){
       if(view.ttEdit && view.ttEdit.id===r.id) return ttFormHTML(r);
       return ttRowHTML(r);
     }).join('')+'</div>';
-    h += '<p class="tip">왼쪽 체크를 누르면 진행 완료로 바뀝니다. 타임테이블은 이 행사에만 저장되고 인수인계 텍스트에도 함께 들어갑니다.</p>';
+    h += '<p class="tip">왼쪽 체크를 누르면 진행 완료로 바뀝니다. 타임테이블은 이 행사에만 저장되고 관리 > 데이터의 현황 텍스트에도 함께 들어갑니다.</p>';
   }
   main.innerHTML = h;
 }
@@ -2602,7 +2602,7 @@ function renderMgmt(){
 
   if(view.mgmt==='people'){
     h += '<div class="sect"><h2>담당자</h2>'+
-      '<p class="hint">팀 이름과 담당자 이름을 함께 적어 두면 인수인계 요약에도 같이 나갑니다.</p>';
+      '<p class="hint">팀 이름과 담당자 이름을 함께 적어 두면 담당 현황과 현황 텍스트에 같이 나갑니다.</p>';
     if(view.edit && view.edit.kind==='person' && !view.edit.id){
       h += '<form class="editform" data-form="person" data-id=""><div class="fgrid">'+
         '<label class="field"><span>팀 / 역할</span><input name="name" placeholder="예) 조명팀" required></label>'+
@@ -2642,7 +2642,7 @@ function renderMgmt(){
       '<p style="margin-top:12px">기본 방은 <b>jinyang-jbs</b>예요. 부원에게 공유 링크를 보내면 로그인 없이 같은 장비·체크·타임테이블·위치 사진을 함께 보고 고칠 수 있습니다. 방 코드를 바꾸면 이 기기 내용을 새 방으로 올리고 다시 시작합니다.</p>'+
       '</div></div>';
     h += '<div class="sect"><h2>관리자 비밀번호</h2><div class="databox">'+
-      '<p>부원은 장비·행사 추가와 수정·삭제를 할 수 없고, 점검·반납 체크와 타임테이블·위치 사진 보기, 인수인계 기록만 할 수 있습니다. 관리 기능은 이 비밀번호로 잠겨 있어요. 바꾼 비밀번호는 클라우드 방에도 저장되어 다른 기기에서도 새 비밀번호로 열립니다.</p>'+
+      '<p>부원은 장비·행사·사용법 추가와 수정·삭제를 할 수 없고, 점검·반납 체크와 타임테이블·위치 사진 보기, 사용법 읽기만 할 수 있습니다. 관리 기능은 이 비밀번호로 잠겨 있어요. 바꾼 비밀번호는 클라우드 방에도 저장되어 다른 기기에서도 새 비밀번호로 열립니다.</p>'+
       '<div class="kv"><span>지금 비밀번호</span><b>'+(pinDoc?'바꾼 비밀번호 사용 중':'기본값 사용 중')+'</b></div>'+
       '<form data-form="pinChange" autocomplete="off" style="margin-top:11px">'+
         '<label class="field"><span>새 비밀번호 (숫자 4~8자리)</span>'+
