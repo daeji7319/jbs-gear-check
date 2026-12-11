@@ -785,22 +785,39 @@ function download(name, text, mime){
     return true;
   }catch(e){ return false; }
 }
+function copySheet(txt){
+  openSheet('<h2>복사할 텍스트</h2>'+
+    '<p style="margin-bottom:8px">아래 글을 길게 눌러 전체 선택한 뒤 복사하세요. (카톡·밴드·메모에 붙여넣기)</p>'+
+    '<textarea class="ho-text" id="copyBox" spellcheck="false" style="min-height:220px">'+esc(txt)+'</textarea>'+
+    '<div class="btnrow"><button class="btn primary" data-act="selectAll">전체 선택</button>'+
+    '<button class="btn ghost" data-act="closeModal">닫기</button></div>');
+}
 function copyText(txt, okMsg){
-  function fallback(){
+  function done(){ toast(okMsg||'복사했어요'); }
+  function fallbackSheet(){
+    copySheet(txt);
+    toast('길게 눌러 복사해 주세요');
+  }
+  function legacy(){
     try{
       var ta = document.createElement('textarea');
       ta.value = txt;
       ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length);
-      var ok = document.execCommand('copy');
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
       ta.remove();
-      toast(ok ? (okMsg||'복사했어요') : '직접 선택해서 복사해 주세요');
-    }catch(e){ toast('직접 선택해서 복사해 주세요'); }
+      if(ok) done(); else fallbackSheet();
+    }catch(e){ fallbackSheet(); }
   }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(function(){ toast(okMsg||'복사했어요'); }, fallback);
-  } else fallback();
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, legacy);
+      return;
+    }
+  }catch(e){}
+  legacy();
 }
 
 /* ============ tabs ============ */
@@ -1857,6 +1874,11 @@ function onClick(e){
     case 'ownerGo':
       view.owner = id; view.st='all'; view.cat='all'; view.tab='check';
       render(); window.scrollTo(0,0); break;
+    case 'selectAll': {
+      var box = document.getElementById('copyBox');
+      if(box){ box.focus(); box.select(); box.setSelectionRange(0, box.value.length); }
+      break;
+    }
     case 'copy': {
       var ta = document.getElementById('hoText');
       copyText(ta ? ta.value : handoffText(), '현재 현황을 복사했어요');
