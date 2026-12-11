@@ -999,37 +999,49 @@ function pullPhotos(){
   }).catch(function(){ return false; });
 }
 
-/* 저장: 최신 클라우드와 병합한 뒤 올린다 */
+/* 저장: 최신 클라우드와 병합한 뒤 올린다 (다른 부원이 먼저 저장하면 다시 병합) */
 function saveNow(){
   if(!CLOUD.room) return Promise.resolve(false);
   if(CLOUD.busy){ CLOUD.again = true; return Promise.resolve(false); }
   CLOUD.busy = true;
   clearTimeout(CLOUD.timer);
   setStatus('saving');
-  var mine = snapLocal();
-  var p;
-  if(CLOUD.rev){
-    p = sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
-      var row = (rows && rows[0]) || null;
-      if(!row) return mine;
-      return CLOUD.base ? mergeDoc(CLOUD.base, mine, row.data||{}) : mine;
-    }).catch(function(){ return mine; });
-  } else p = Promise.resolve(mine);
-  return p.then(function(doc){
-    return sb('jbs_gear_state', {method:'POST',
-      headers:{'Prefer':'resolution=merge-duplicates,return=representation'},
-      body: JSON.stringify([{room_id:CLOUD.room, data:doc, device:CLOUD.dev, updated_at:new Date().toISOString()}])})
-      .then(function(rows){
-        var row = (rows && rows[0]) || {};
-        CLOUD.base = clone(doc);
-        CLOUD.rev = row.updated_at || new Date().toISOString();
-        CLOUD.lastSave = Date.now();
-        try{ localStorage.setItem(XS.base, JSON.stringify(doc)); }catch(e){}
-        clearDirty();
-        if(canon(doc)!==canon(snapLocal()) && !isEditing()){ applyDoc(doc); render(); }
-        setStatus('saved');
-        return true;
+  var attempt = 0;
+  function step(){
+    attempt++;
+    var mine = snapLocal();
+    return sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
+      var row = rows && rows[0];
+      if(!row){
+        /* 아직 방이 없음 — 먼저 만든 기기가 이기고, 그 사이 다른 기기가 만들었으면 다시 병합 */
+        return sb('jbs_gear_state', {method:'POST', headers:{'Prefer':'resolution=ignore-duplicates,return=representation'},
+          body: JSON.stringify([{room_id:CLOUD.room, data:mine, device:CLOUD.dev, updated_at:new Date().toISOString()}])})
+          .then(function(out){
+            if(out && out.length) return {doc:mine, rev:out[0].updated_at};
+            if(attempt<3) return step();
+            throw new Error('conflict');
+          });
+      }
+      var doc = CLOUD.base ? mergeDoc(CLOUD.base, mine, row.data||{}) : mine;
+      return sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&updated_at=eq.'+enc(row.updated_at), {
+        method:'PATCH', headers:{'Prefer':'return=representation'},
+        body: JSON.stringify({data:doc, device:CLOUD.dev, updated_at:new Date().toISOString()})
+      }).then(function(out){
+        if(out && out.length) return {doc:doc, rev:out[0].updated_at};
+        if(attempt<3) return step();
+        throw new Error('conflict');
       });
+    });
+  }
+  return step().then(function(res){
+    CLOUD.base = clone(res.doc);
+    CLOUD.rev = res.rev;
+    CLOUD.lastSave = Date.now();
+    try{ localStorage.setItem(XS.base, JSON.stringify(res.doc)); }catch(e){}
+    clearDirty();
+    if(canon(res.doc)!==canon(snapLocal()) && !isEditing()){ applyDoc(res.doc); render(); }
+    setStatus('saved');
+    return true;
   }).then(function(ok){
     return pushPhotos().then(function(){ return ok; });
   }).catch(function(e){
@@ -2948,6 +2960,7 @@ window.__jbs = {state:function(){ return {items:S.items, events:S.events, active
   cloud:function(){ return {room:CLOUD.room, status:CLOUD.status, rev:CLOUD.rev, lastSave:CLOUD.lastSave, err:CLOUD.lastErr, base:!!CLOUD.base}; },
   dirty:function(){ return {flag:dirtyNow(), photoDirty:Object.keys(photoDirty)}; },
   snap:function(){ return snapLocal(); },
+  link:function(){ return roomLink(); },
   flush:function(){ return saveNow(); },
   pull:function(){ return pull(true); }};
 
