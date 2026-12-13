@@ -661,6 +661,24 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
   .ho-text{min-height:340px}
   .selbar{border:1px solid var(--brand);border-bottom:0;border-radius:12px 12px 0 0}
 }
+/* ---- event staff (행사별 담당 인원) ---- */
+.stlist{display:flex;flex-direction:column;gap:8px}
+.strow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.stbody{flex:1;min-width:0}
+.sthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.strole{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--brand-soft,rgba(239,68,68,.12));color:var(--brand)}
+.stnames{font-size:15px;font-weight:700;color:var(--ink);word-break:keep-all}
+.stnote{font-size:12.5px;color:var(--ink2);margin-top:4px;white-space:pre-wrap;line-height:1.45}
+.stact{display:flex;gap:6px;flex-shrink:0}
+.stpreset{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.stbanner{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.stbanner-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.stbanner-h b{font-size:13.5px;color:var(--ink)}
+.stmini{display:flex;flex-direction:column;gap:4px}
+.stmini-r{display:flex;gap:8px;font-size:12.5px;line-height:1.4}
+.stmini-r span{color:var(--brand);font-weight:700;flex-shrink:0}
+.stmini-r b{color:var(--ink);font-weight:600}
+
 </style>
 </head>
 <body>
@@ -693,7 +711,8 @@ var K = {
   cats:'jbs:cats', people:'jbs:people', items:'jbs:items', events:'jbs:events',
   active:'jbs:active', hist:'jbs:handovers', mode:'jbs:mode', guides:'jbs:guides',
   chk:function(ev,it){ return 'jbs:chk:'+ev+':'+it; },
-  tt:function(ev){ return 'jbs:tt:'+ev; }
+  tt:function(ev){ return 'jbs:tt:'+ev; },
+  staff:function(ev){ return 'jbs:staff:'+ev; }
 };
 var LS = {
   get:function(k,d){ try{ var v=localStorage.getItem(k); return v===null? d : JSON.parse(v); }catch(e){ return d; } },
@@ -714,7 +733,7 @@ var ALL = '@all';
 var mode = {kind:'all'};
 var view = {
   tab:'check', cat:'all', st:'all', owner:'all', pfilter:'all', mgmt:'items',
-  open:{}, edit:null, pickMode:'all', sub:'tt', ttEdit:null,
+  open:{}, edit:null, pickMode:'all', sub:'tt', ttEdit:null, staffEdit:null,
   gcat:'all', gq:'', gOpen:{}, gEdit:null,
   cal:{y:0, m:0, sel:''}
 };
@@ -742,7 +761,7 @@ function setAdmin(on){
   }catch(e){}
   if(!ADMIN.on){
     if(view.tab==='mgmt') view.tab = 'check';
-    view.edit = null; view.ttEdit = null; view.selMode = false; view.sel = {};
+    view.edit = null; view.ttEdit = null; view.staffEdit = null; view.selMode = false; view.sel = {};
     view.gEdit = null; draftPhoto = null;
   }
   render();
@@ -1111,7 +1130,7 @@ function canon(v){
 function snapLocal(){
   var doc = {v:2, cats:clone(S.cats), people:clone(S.people), items:clone(S.items), events:clone(S.events),
              hist:clone(LS.get(K.hist, [])), guides:clone(LS.get(K.guides, [])),
-             tt:{}, chk:{}, pin:adminPin()};
+             tt:{}, staff:{}, chk:{}, pin:adminPin()};
   try{
     for(var i=0;i<localStorage.length;i++){
       var k = localStorage.key(i);
@@ -1120,6 +1139,10 @@ function snapLocal(){
         var ev = k.slice(7);
         var a = LS.get(k, []);
         if(Array.isArray(a)) doc.tt[ev] = a;
+      } else if(k.indexOf('jbs:staff:')===0){
+        var evS = k.slice(10);
+        var aS = LS.get(k, []);
+        if(Array.isArray(aS)) doc.staff[evS] = aS;
       } else if(k.indexOf('jbs:chk:')===0){
         var rest = k.slice(8), j = rest.indexOf(':');
         if(j<0) continue;
@@ -1152,11 +1175,12 @@ function applyDoc(doc){
     }
     try{
       Object.keys(localStorage).forEach(function(k){
-        if(k.indexOf('jbs:chk:')===0 || k.indexOf('jbs:tt:')===0) localStorage.removeItem(k);
+        if(k.indexOf('jbs:chk:')===0 || k.indexOf('jbs:tt:')===0 || k.indexOf('jbs:staff:')===0) localStorage.removeItem(k);
       });
     }catch(e){}
-    var tt = doc.tt || {}, chk = doc.chk || {};
+    var tt = doc.tt || {}, staff = doc.staff || {}, chk = doc.chk || {};
     Object.keys(tt).forEach(function(ev){ if(Array.isArray(tt[ev])) LS.set(K.tt(ev), tt[ev]); });
+    Object.keys(staff).forEach(function(ev){ if(Array.isArray(staff[ev])) LS.set(K.staff(ev), staff[ev]); });
     Object.keys(chk).forEach(function(ev){
       var m = chk[ev] || {};
       Object.keys(m).forEach(function(it){ if(m[it]) LS.set(K.chk(ev, it), m[it]); });
@@ -1243,6 +1267,7 @@ function mergeDoc(base, mine, theirs){
     hist: mergeArr(base.hist, mine.hist, theirs.hist),
     guides: mergeArr(base.guides, mine.guides, theirs.guides),
     tt: mergeMap(base.tt, mine.tt, theirs.tt),
+    staff: mergeMap(base.staff, mine.staff, theirs.staff),
     chk: mergeChk(base.chk, mine.chk, theirs.chk)
   };
 }
@@ -1874,14 +1899,25 @@ function cardHTML(it){
   '</article>';
 }
 /* ---- cue sheet (행사 타임테이블) ---- */
+function staffOf(evId){
+  var a = LS.get(K.staff(evId || scopeId()), []);
+  if(!Array.isArray(a)) return [];
+  return a.filter(function(r){ return r && typeof r === 'object'; });
+}
+function setStaff(evId, arr){ LS.set(K.staff(evId), arr); }
+var STAFF_PRESETS = ['음향 FOH', '무선 마이크', '영상 · 스위처', '카메라', '송출 · PPT', '무대 · 진행'];
+
 function subBarHTML(){
   if(mode.kind!=='event') return '';
   var rows = ttOf();
   var done = rows.filter(function(r){ return r.done; }).length;
+  var srows = staffOf();
   return '<div class="ttbar">'+
     '<button class="'+(view.sub==='tt'?'on':'')+'" data-act="subTab" data-v="tt">🕒 타임테이블'+
       (rows.length ? '<span class="ttbadge">'+done+'/'+rows.length+'</span>' : '')+'</button>'+
-    '<button class="'+(view.sub!=='tt'?'on':'')+'" data-act="subTab" data-v="gear">장비 체크</button>'+
+    '<button class="'+(view.sub==='staff'?'on':'')+'" data-act="subTab" data-v="staff">👥 담당 인원'+
+      (srows.length ? '<span class="ttbadge">'+srows.length+'</span>' : '')+'</button>'+
+    '<button class="'+((view.sub!=='tt'&&view.sub!=='staff')?'on':'')+'" data-act="subTab" data-v="gear">장비 체크</button>'+
   '</div>';
 }
 function ttPublicTitle(r){
@@ -1967,7 +2003,7 @@ function renderTT(){
   var done = rows.filter(function(r){ return r.done; }).length;
   var h = subBarHTML();
 
-  if(!isAdmin()) view.ttEdit = null;
+  if(!isAdmin()) view.ttEdit = null; view.staffEdit = null;
   if(isAdmin()){
     if(view.ttEdit && !view.ttEdit.id){
       h += '<div style="margin-bottom:12px">'+ttFormHTML(null)+'</div>';
@@ -1998,9 +2034,95 @@ function renderTT(){
   }
   main.innerHTML = h;
 }
+/* ---- event staff (행사별 담당 인원) ---- */
+function staffRowHTML(r){
+  return '<div class="strow">'+
+    '<div class="stbody">'+
+      '<div class="sthead">'+
+        '<span class="strole">'+esc(r.role||'담당')+'</span>'+
+        '<span class="stnames">'+(r.names ? esc(r.names) : '<span style="color:var(--ink3);font-weight:500">미정</span>')+'</span>'+
+      '</div>'+
+      (r.note ? '<div class="stnote">'+esc(r.note)+'</div>' : '')+
+    '</div>'+
+    (isAdmin() ? '<div class="stact">'+
+      '<button class="sm" data-act="editStaff" data-id="'+esc(r.id)+'">수정</button>'+
+      '<button class="sm danger" data-act="delStaff" data-id="'+esc(r.id)+'">삭제</button>'+
+    '</div>' : '')+
+  '</div>';
+}
+function staffFormHTML(r){
+  r = r || {id:'', role:'', names:'', note:''};
+  var presets = STAFF_PRESETS.map(function(p){
+    return '<button type="button" class="tagchip" data-act="staffPreset" data-v="'+esc(p)+'">'+esc(p)+'</button>';
+  }).join('');
+  return '<form class="editform ttform" data-form="staff" data-id="'+esc(r.id)+'">'+
+    '<div class="field"><span>담당 파트 / 역할</span><input name="role" value="'+esc(r.role||'')+'" placeholder="예) 음향 FOH, 카메라 1, 무선 마이크" required>'+
+      '<div class="stpreset">'+presets+'</div></div>'+
+    '<label class="field"><span>담당 인원 (이름)</span><input name="names" value="'+esc(r.names||'')+'" placeholder="예) 민은성, 노태윤" required></label>'+
+    '<label class="field"><span>위치 · 메모 (선택)</span><textarea class="memo" name="note" rows="2" placeholder="예) 강당 2층 콘솔 · 무대 좌측 대기">'+esc(r.note||'')+'</textarea></label>'+
+    '<div class="btnrow"><button type="button" class="btn ghost" data-act="cancelStaff">취소</button><button class="btn primary" type="submit">저장</button></div>'+
+  '</form>';
+}
+function staffCopyText(){
+  var ev = activeEvent();
+  var rows = staffOf();
+  var L = ['👥 ' + (ev?ev.name:'행사') + (ev&&ev.date?' ('+ev.date+')':'') + ' 담당 인원'];
+  if(!rows.length) L.push('· 등록된 담당 인원 없음');
+  rows.forEach(function(r){
+    L.push('· [' + (r.role||'담당') + '] ' + (r.names||'미정') + (r.note ? ' — ' + r.note : ''));
+  });
+  return L.join('
+');
+}
+function renderStaff(){
+  view.selMode = false; view.sel = {};
+  var main = document.getElementById('main');
+  var ev = activeEvent();
+  var rows = staffOf();
+  var h = subBarHTML();
+
+  if(!isAdmin()) view.staffEdit = null;
+  if(isAdmin()){
+    if(view.staffEdit && !view.staffEdit.id){
+      h += '<div style="margin-bottom:12px">'+staffFormHTML(null)+'</div>';
+    } else {
+      h += '<button class="btn primary ttadd" style="width:100%" data-act="newStaff">＋ 담당 인원 추가</button>';
+    }
+  }
+
+  h += '<div class="ttsum">'+
+    '<b>👥 '+esc(ev?ev.name:'행사')+' 담당 인원</b>'+
+    '<span>'+esc(ev&&ev.date?ev.date+' · ':'')+'총 '+rows.length+'개 파트</span>'+
+  '</div>';
+
+  if(!rows.length){
+    if(isAdmin()){
+      var otherEvs = S.events.filter(function(e){ return e.id!==scopeId() && staffOf(e.id).length>0; });
+      h += '<div class="empty"><b>아직 담당 인원이 없어요</b>위 <b style="display:inline;font-size:inherit">＋ 담당 인원 추가</b>로 파트와 이름을 적거나 아래 버튼으로 빠르게 시작할 수 있어요.</div>';
+      h += '<div style="display:flex;flex-direction:column;gap:8px">';
+      h += '<button class="btn ghost" style="width:100%" data-act="seedStaff">방송부 기본 파트 6개로 시작하기</button>';
+      otherEvs.forEach(function(oe){
+        h += '<button class="btn ghost" style="width:100%" data-act="copyStaffFromEv" data-id="'+esc(oe.id)+'">📋 「'+esc(oe.name)+'」 인원표 그대로 가져오기</button>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div class="empty"><b>아직 등록된 담당 인원이 없어요</b>관리자가 담당 파트를 올리면 여기에 표시됩니다.</div>';
+    }
+  } else {
+    h += '<div class="stlist">'+rows.map(function(r){
+      if(view.staffEdit && view.staffEdit.id===r.id) return staffFormHTML(r);
+      return staffRowHTML(r);
+    }).join('')+'</div>';
+    h += '<div style="margin-top:12px"><button class="btn ghost" style="width:100%" data-act="copyStaffText">📋 이 행사 담당 인원 복사</button></div>';
+    h += '<p class="tip">행사별로 파트와 담당 학생 이름을 따로 기록합니다. 인수인계 텍스트에도 함께 포함됩니다.</p>';
+  }
+  main.innerHTML = h;
+}
+
 function renderCheck(){
   var main = document.getElementById('main');
   if(mode.kind==='event' && view.sub==='tt'){ renderTT(); return; }
+  if(mode.kind==='event' && view.sub==='staff'){ renderStaff(); return; }
   var st = stats();
   var evMode = mode.kind==='event';
   var ev = activeEvent();
@@ -2176,6 +2298,17 @@ function renderPeople(){
   var st = stats();
   var main = document.getElementById('main');
   var h = '';
+  if(mode.kind==='event'){
+    var evS = activeEvent();
+    var sRows = staffOf();
+    h += '<div class="stbanner">'+
+      '<div class="stbanner-h"><b>👥 '+esc(evS?evS.name:'이 행사')+' 담당 인원 ('+sRows.length+'개 파트)</b>'+
+        '<button class="sm" data-act="goStaffTab">'+(isAdmin()?'편집/추가':'전체 보기')+'</button></div>'+
+      (sRows.length ? '<div class="stmini">'+sRows.map(function(r){
+        return '<div class="stmini-r"><span>'+esc(r.role)+'</span><b>'+esc(r.names||'미정')+'</b></div>';
+      }).join('')+'</div>' : '<div style="font-size:12.5px;color:var(--ink3)">등록된 행사 담당 인원이 없어요.</div>')+
+    '</div>';
+  }
   h += '<div class="ptot">'+
     '<div class="box"><span>전체 점검률</span><b>'+pctOf(st.pre, st.total)+'%</b></div>'+
     '<div class="box"><span>전체 반납률</span><b>'+pctOf(st.post, st.total)+'%</b></div>'+
@@ -2266,6 +2399,14 @@ function handoffText(){
     L.push('· ' + excl.map(function(it){ return it.name; }).join(', '));
   }
   if(mode.kind==='event'){
+    var sList = staffOf();
+    if(sList.length){
+      L.push('');
+      L.push('■ 👥 행사 담당 인원 (' + sList.length + '개 파트)');
+      sList.forEach(function(r){
+        L.push('· [' + (r.role||'담당') + '] ' + (r.names||'미정') + (r.note ? ' — ' + r.note : ''));
+      });
+    }
     var ttl = ttSorted(ttOf());
     if(ttl.length){
       L.push('');
@@ -2815,7 +2956,7 @@ function render(){
   renderTabs();
   syncSelBar();
   document.body.classList.toggle('adminmode', isAdmin());
-  document.body.classList.toggle('selmode', !!(isAdmin() && view.selMode && view.tab==='check' && !(mode.kind==='event' && view.sub==='tt')));
+  document.body.classList.toggle('selmode', !!(isAdmin() && view.selMode && view.tab==='check' && !(mode.kind==='event' && (view.sub==='tt'||view.sub==='staff'))));
 }
 
 /* 문서가 아니라 앱 셸 안의 main 이 스크롤된다 — 화면 전환 때 본문 맨 위로 */
@@ -2857,7 +2998,7 @@ function useEvent(id, silent){
   var changed = (mode.kind!=='event' || id!==S.active);
   if(id!==S.active){ S.active = id; LS.set(K.active, S.active); }
   mode.kind = 'event'; saveMode();
-  if(changed){ view.open = {}; view.st = 'all'; view.sub = 'tt'; view.ttEdit = null; view.edit = null; }
+  if(changed){ view.open = {}; view.st = 'all'; view.sub = 'tt'; view.ttEdit = null; view.staffEdit = null; view.edit = null; }
   if(!silent){
     var ev = activeEvent();
     toast(ev ? ('“'+ev.name+'” 행사로 전환했어요') : '행사를 전환했어요');
@@ -2866,14 +3007,14 @@ function useEvent(id, silent){
 function useAll(silent){
   var changed = (mode.kind!=='all');
   mode.kind = 'all'; saveMode();
-  if(changed){ view.open = {}; view.st = 'all'; view.sub = 'gear'; view.ttEdit = null; view.edit = null; }
+  if(changed){ view.open = {}; view.st = 'all'; view.sub = 'gear'; view.ttEdit = null; view.staffEdit = null; view.edit = null; }
   if(!silent) toast('전체 장비 상시 관리로 바꿨어요');
 }
 function openEvent(id){
   useEvent(id, true);
   closeModal();
   view.tab = 'check';
-  view.sub = 'tt'; view.ttEdit = null;   /* 행사를 열면 타임테이블을 먼저 */
+  view.sub = 'tt'; view.ttEdit = null; view.staffEdit = null;   /* 행사를 열면 타임테이블을 먼저 */
   render();
   topScroll();
 }
@@ -3167,7 +3308,7 @@ function handleForm(f){
       if(!isNaN(dd.getTime()) && view.tab==='cal'){ view.cal.y = dd.getFullYear(); view.cal.m = dd.getMonth(); view.cal.sel = d; }
     }
     LS.set(K.events, S.events);
-    view.edit = null; view.open = {}; view.st = 'all'; view.sub = 'tt'; view.ttEdit = null;
+    view.edit = null; view.open = {}; view.st = 'all'; view.sub = 'tt'; view.ttEdit = null; view.staffEdit = null;
     closeModal();
     render();
     topScroll();
@@ -3207,9 +3348,30 @@ function handleForm(f){
       tArr.push(tRow);
     }
     setTT(scopeId(), tArr);
-    view.ttEdit = null;
+    view.ttEdit = null; view.staffEdit = null;
     render();
     toast(id ? '일정을 수정했어요' : '타임테이블에 일정을 넣었어요');
+    return;
+  }
+
+  if(kind==='staff'){
+    var sRole = val('role');
+    var sNames = val('names');
+    if(!sRole){ toast('담당 파트를 입력해 주세요'); return; }
+    if(!sNames){ toast('담당 인원 이름을 입력해 주세요'); return; }
+    var sNote = (fd.get('note') || '').toString().trim();
+    var sArr = staffOf();
+    if(id){
+      sArr.forEach(function(r){
+        if(r.id===id){ r.role=sRole; r.names=sNames; r.note=sNote; }
+      });
+    } else {
+      sArr.push({id:uid('st'), role:sRole, names:sNames, note:sNote});
+    }
+    setStaff(scopeId(), sArr);
+    view.staffEdit = null;
+    render();
+    toast(id ? '담당 인원을 수정했어요' : '담당 인원을 추가했어요');
     return;
   }
 
@@ -3368,6 +3530,7 @@ var ADMIN_ACTS = {
   selMode:1, selToggle:1, selAll:1, selNone:1, selDelete:1,
   newEventSheet:1, newItemHere:1, pickMode:1, pickAll:1, pickEvent:1, evSheet:1,
   newTT:1, seedTT:1, editTT:1, cancelTT:1, delTT:1, ttTagPick:1, ttTagCycle:1,
+  newStaff:1, editStaff:1, cancelStaff:1, delStaff:1, seedStaff:1, copyStaffFromEv:1, staffPreset:1,
   goMgmt:1, mgmt:1, newEvent:1, editEvent:1, editEventFromCal:1, dupEvent:1, delEvent:1,
   newEventOn:1, newItem:1, editItem:1, delItem:1, newPerson:1, editPerson:1, delPerson:1,
   newCat:1, editCat:1, delCat:1, cancelEdit:1, excl:1, include:1, owner:1, resetOne:1,
@@ -3433,7 +3596,47 @@ function onClick(e){
     case 'pickCtxAll': closeModal(); useAll(); render(); topScroll(); break;
     case 'newEventSheet': addEventSheet(id||''); break;
     case 'newItemHere': view.tab='check'; view.edit={kind:'item', id:null}; draftPhoto=null; render(); topScroll(); break;
-    case 'subTab': view.sub = (v==='tt') ? 'tt' : 'gear'; view.ttEdit = null; view.edit = null; render(); topScroll(); break;
+    case 'subTab': view.sub = (v==='tt'||v==='staff') ? v : 'gear'; view.ttEdit = null; view.staffEdit = null; view.staffEdit = null; view.edit = null; render(); topScroll(); break;
+    case 'goStaffTab': view.tab = 'check'; view.sub = 'staff'; view.staffEdit = null; render(); topScroll(); break;
+    case 'newStaff': view.staffEdit = {id:null}; render(); topScroll(); break;
+    case 'editStaff': view.staffEdit = {id:id}; render(); break;
+    case 'cancelStaff': view.staffEdit = null; render(); break;
+    case 'staffPreset': {
+      var f = el.closest('form');
+      if(f){ var inp = f.querySelector('input[name="role"]'); if(inp){ inp.value = v; inp.focus(); } }
+      break;
+    }
+    case 'seedStaff': {
+      var cur = staffOf();
+      if(!cur.length){
+        setStaff(scopeId(), STAFF_PRESETS.map(function(p){
+          return {id:uid('st'), role:p, names:'', note:''};
+        }));
+        render(); toast('기본 파트 6개를 넣었어요 — 수정 버튼으로 이름을 적어 주세요');
+      }
+      break;
+    }
+    case 'copyStaffFromEv': {
+      var fromRows = staffOf(id);
+      if(fromRows.length){
+        setStaff(scopeId(), fromRows.map(function(r){
+          return {id:uid('st'), role:r.role||'', names:r.names||'', note:r.note||''};
+        }));
+        render(); toast('다른 행사의 담당 인원표를 가져왔어요');
+      }
+      break;
+    }
+    case 'copyStaffText': copyText(staffCopyText(), '이 행사 담당 인원을 복사했어요'); break;
+    case 'delStaff': {
+      var sListD = staffOf();
+      var sTarget = sListD.filter(function(r){ return r.id===id; })[0];
+      confirmBox('담당 인원 삭제', '“'+(sTarget?sTarget.role:'이 파트')+'” 담당 인원을 지울까요?', '삭제', function(){
+        setStaff(scopeId(), staffOf().filter(function(r){ return r.id!==id; }));
+        view.staffEdit = null;
+        render(); toast('삭제했어요');
+      });
+      break;
+    }
     case 'newTT': view.ttEdit = {id:null}; render(); topScroll(); break;
     case 'seedTT': {
       if(ttOf().length){ toast('이미 타임테이블이 있어요'); break; }
@@ -3443,7 +3646,7 @@ function onClick(e){
       break;
     }
     case 'editTT': view.ttEdit = {id:id}; render(); break;
-    case 'cancelTT': view.ttEdit = null; render(); break;
+    case 'cancelTT': view.ttEdit = null; view.staffEdit = null; render(); break;
     case 'ttTagPick': {
       var tpf = el.closest('form');
       var tpv = v || '';
@@ -3486,7 +3689,7 @@ function onClick(e){
       if(!ttr) break;
       confirmBox('일정 삭제', '“'+(ttr.title||'일정')+'” 항목을 타임테이블에서 지웁니다.', '삭제', function(){
         setTT(scopeId(), ttOf().filter(function(x){ return x.id!==id; }));
-        view.ttEdit = null;
+        view.ttEdit = null; view.staffEdit = null;
         render();
         toast('일정을 지웠어요');
       });
