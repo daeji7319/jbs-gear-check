@@ -1884,6 +1884,35 @@ function subBarHTML(){
     '<button class="'+(view.sub!=='tt'?'on':'')+'" data-act="subTab" data-v="gear">장비 체크</button>'+
   '</div>';
 }
+function ttPublicTitle(r){
+  if(isAdmin()) return r ? (r.title || '') : '';
+  var t = (r && r.title ? r.title : '').trim();
+  if(t === '서지민') return '개인 무대 (솔로)';
+  return t;
+}
+function ttPublicNote(note){
+  if(isAdmin()) return note || '';
+  if(!note) return '';
+  var lines = [];
+  note.split('\n').forEach(function(line){
+    line = line.replace(/\d{5}\s+[가-힣]{2,4}/g, '');
+    line = line.replace(/출연\s*\d+명\s*—?/g, '');
+    line = line.replace(/출연\s*:/g, '');
+    line = line.replace(/출연\b/g, '');
+    var parts = line.split('·').map(function(p){ return p.trim(); }).filter(Boolean);
+    var safeParts = parts.filter(function(p){
+      if(/(외\s*\d*명|외\s*동아리|및\s*\d*명|사회자|반장|출연자|참가자)/.test(p)) return false;
+      if(/^[가-힣]{2,4}(\s*,\s*[가-힣]{2,4})+$/.test(p)) return false;
+      if(/^[가-힣]{2,4}$/.test(p) && !/^(리허설|개회식|준비|진행|대기|발표|집합|휴식)$/.test(p)) return false;
+      if(/^[\s,·—\-]*$/.test(p)) return false;
+      return true;
+    });
+    var joined = safeParts.join(' · ').trim();
+    joined = joined.replace(/^[\s·—\-]+|[\s·—\-]+$/g, '');
+    if(joined) lines.push(joined);
+  });
+  return lines.join('\n');
+}
 function ttRowHTML(r){
   var tg = ttTag(r);
   /* 부원 모드: 배지만 깔끔하게(수정 잠금) / 관리자: 배지를 눌러 바로 색 전환 */
@@ -1895,14 +1924,16 @@ function ttRowHTML(r){
   } else if(isAdmin()){
     badge = '<button class="tttag add" data-act="ttTagCycle" data-id="'+esc(r.id)+'" title="방송부·중요 큐·이벤트로 강조">＋ 강조</button>';
   }
+  var dTitle = ttPublicTitle(r);
+  var dNote = ttPublicNote(r.note);
   return '<div class="ttrow'+(r.done?' done':'')+'"'+(tg?' data-tag="'+tg+'"':'')+'>'+
     '<button class="ttcheck" data-act="ttDone" data-id="'+esc(r.id)+'" aria-label="진행 완료 체크" aria-pressed="'+(r.done?'true':'false')+'" title="진행 완료">'+(r.done?'✓':'')+'</button>'+
     '<div class="ttbody">'+
       '<div class="tthead">'+
         '<span class="tttime">'+esc(r.start||'--:--')+(r.end?'<i>~'+esc(r.end)+'</i>':'')+'</span>'+
-        '<span class="tttitle">'+esc(r.title||'(이름 없음)')+'</span>'+badge+
+        '<span class="tttitle">'+esc(dTitle||'(이름 없음)')+'</span>'+badge+
       '</div>'+
-      (r.note ? '<div class="ttnote">'+esc(r.note)+'</div>' : '')+
+      (dNote ? '<div class="ttnote">'+esc(dNote)+'</div>' : '')+
     '</div>'+
     (isAdmin() ? '<div class="ttact">'+
       '<button class="sm" data-act="editTT" data-id="'+esc(r.id)+'">수정</button>'+
@@ -1949,6 +1980,12 @@ function renderTT(){
     '<b>🕒 '+esc(ev?ev.name:'행사')+' 타임테이블</b>'+
     '<span>'+esc(ev&&ev.date?ev.date+' · ':'')+(ev&&ev.date&&dday(ev.date)?dday(ev.date)+' · ':'')+'진행 '+done+'/'+rows.length+'</span>'+
   '</div>';
+
+  if(!isAdmin()){
+    h += '<div class="ttnotice" style="font-size:11.5px;color:var(--ink3);background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:7px 10px;margin-bottom:10px;display:flex;align-items:center;gap:6px"><span>🔒</span><span>프로그램 순서와 시간만 공개 중입니다. (출연진 라인업은 관리자 전용)</span></div>';
+  } else {
+    h += '<div class="ttnotice admin" style="font-size:11.5px;color:var(--brand);background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:10px;padding:7px 10px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between"><span>🔓 <b>관리자 모드</b> — 출연진 라인업 및 전체 메모 표시 중</span></div>';
+  }
 
   if(!rows.length){
     if(isAdmin()){
@@ -2239,7 +2276,9 @@ function handoffText(){
       L.push('');
       L.push('■ 🕒 타임테이블 (' + ttl.filter(function(r){ return r.done; }).length + '/' + ttl.length + ' 진행)');
       ttl.forEach(function(r){
-        L.push('· ' + (r.start||'--:--') + (r.end?'~'+r.end:'') + '  ' + (ttTag(r)?'['+ttTagLabel(ttTag(r)).replace(/^\S+\s*/,'')+'] ':'') + (r.title||'') + (r.done?'  [완료]':'') + (r.note?'  — ' + r.note:''));
+        var stTitle = ttPublicTitle(r);
+        var stNote = ttPublicNote(r.note);
+        L.push('· ' + (r.start||'--:--') + (r.end?'~'+r.end:'') + '  ' + (ttTag(r)?'['+ttTagLabel(ttTag(r)).replace(/^\S+\s*/,'')+'] ':'') + (stTitle||'') + (r.done?'  [완료]':'') + (stNote?'  — ' + stNote:''));
       });
     }
   }
