@@ -2071,8 +2071,7 @@ function staffCopyText(){
   rows.forEach(function(r){
     L.push('· [' + (r.role||'담당') + '] ' + (r.names||'미정') + (r.note ? ' — ' + r.note : ''));
   });
-  return L.join('
-');
+  return L.join('\n');
 }
 function renderStaff(){
   view.selMode = false; view.sel = {};
