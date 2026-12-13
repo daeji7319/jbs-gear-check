@@ -146,19 +146,24 @@ CONTRAST_JS = """() => {
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--shots', default=os.path.join(ROOT, 'browser', 'tt_tag'))
+    ap.add_argument('--shots', default='/workspace/.scratch/shots/tt_tag')
     ap.add_argument('--keep', action='store_true')
+    ap.add_argument('--url', default='', help='배포본 주소로 검증 (없으면 로컬 index.html)')
     ap.add_argument('--port', type=int, default=8791)
     a = ap.parse_args()
     os.makedirs(a.shots, exist_ok=True)
 
     room = 'pickle-tag-' + str(int(time.time()))[-6:]
-    url = 'http://127.0.0.1:%d/?room=%s' % (a.port, room)
+    httpd = None
+    if a.url:
+        url = a.url.rstrip('/') + '/?room=' + room
+    else:
+        httpd = serve(a.port)
+        url = 'http://127.0.0.1:%d/?room=%s' % (a.port, room)
     print('테스트 방:', room)
     op_row = room_row('jinyang-jbs') or {}
     op_rev = op_row.get('updated_at')
 
-    httpd = serve(a.port)
     log = Log()
     errors = []
     try:
@@ -344,7 +349,8 @@ def main():
             ctxB.close()
             b.close()
     finally:
-        httpd.shutdown()
+        if httpd:
+            httpd.shutdown()
 
     op_after = (room_row('jinyang-jbs') or {}).get('updated_at')
     if not a.keep:
