@@ -169,10 +169,10 @@ h1,h2,h3,p{margin:0}
 .cact.top .sm{min-height:36px}
 
 /* ---------- timetable (cue sheet) ---------- */
-.ttbar{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.ttbar{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:9px}
 .ttbar button{
   flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  min-height:40px;border:0;background:transparent;border-radius:9px;
+  min-height:34px;border:0;background:transparent;border-radius:9px;
   font-size:12.5px;font-weight:800;color:var(--ink3);
 }
 .ttbar button.on{background:var(--seg-on);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand-line),0 1px 2px rgba(15,23,42,.12)}
@@ -181,39 +181,48 @@ h1,h2,h3,p{margin:0}
   background:var(--surface3);color:var(--ink2);border-radius:5px;padding:2px 5px;
 }
 .ttbar button.on .ttbadge{background:var(--brand-soft);color:var(--brand-text)}
-.ttsum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:12px 2px 8px}
-.ttsum b{font-size:13px;font-weight:800;letter-spacing:-.01em}
-.ttsum span{font-size:11.5px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
-.ttlist{margin-top:10px}
+.ttsum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px 6px}
+.ttsum b{font-size:12.5px;font-weight:800;letter-spacing:-.01em}
+.ttsum span{font-size:11px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
+/* 한 화면에 최대한 여러 줄이 들어오도록 컴팩트하게: 시간·제목은 한 줄에, 메모는 상자 없이 얇은 서브텍스트 */
+.ttlist{margin-top:6px}
 .ttrow{
-  position:relative;display:flex;gap:9px;align-items:flex-start;overflow:hidden;
-  background:var(--surface);border:1px solid var(--line);border-radius:13px;
-  padding:11px 11px 11px 14px;margin-bottom:8px;
+  position:relative;display:flex;gap:8px;align-items:flex-start;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-radius:11px;
+  padding:7px 9px 8px 11px;margin-bottom:6px;
 }
 .ttrow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rail-wait)}
 .ttrow.done::before{background:var(--rail-ok)}
 .ttcheck{
-  flex:0 0 auto;width:30px;height:30px;margin-top:1px;border-radius:8px;
-  border:1px solid var(--line2);background:var(--in-bg);color:transparent;
-  font-size:15px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;position:relative;width:22px;height:22px;margin-top:1px;border-radius:6px;
+  border:1.5px solid var(--line2);background:var(--in-bg);color:transparent;
+  font-size:13px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;
 }
+/* 보이는 칸은 작게, 누르는 영역은 손가락에 맞게 넓게 */
+.ttcheck::after{content:"";position:absolute;inset:-9px -7px}
 .ttrow.done .ttcheck{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-ink)}
 .ttbody{flex:1;min-width:0}
+.tthead{display:flex;align-items:baseline;gap:6px;min-width:0}
 .tttime{
-  font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:19px;font-weight:600;
-  letter-spacing:.05em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink);
+  flex:0 0 auto;font-family:"Barlow Condensed",Pretendard,system-ui,sans-serif;font-size:15px;font-weight:600;
+  letter-spacing:.02em;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;
 }
-.tttime span{font-size:14px;color:var(--ink3);margin-left:1px;letter-spacing:.03em}
+.tttime i{font-style:normal;font-size:11px;color:var(--ink3);letter-spacing:.01em;margin-left:1px}
 .ttrow.done .tttime{color:var(--ink2)}
-.tttitle{font-size:14.5px;font-weight:800;letter-spacing:-.01em;margin-top:6px;line-height:1.3}
+.tttitle{
+  flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;letter-spacing:-.01em;line-height:1.24;
+  color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;
+}
 .ttrow.done .tttitle{color:var(--ink2)}
 .ttnote{
-  margin-top:6px;font-size:12px;line-height:1.45;color:var(--ink2);
-  background:var(--surface2);border-radius:7px;padding:6px 8px;white-space:pre-line;
+  margin-top:2px;font-size:11.5px;line-height:1.36;color:var(--ink2);
+  white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;
 }
-.ttact{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
-.ttact .sm{min-height:30px;padding:0 9px;font-size:11.5px;border-radius:7px}
+.ttact{flex:0 0 auto;display:flex;flex-direction:column;gap:3px;align-self:flex-start}
+.ttact .sm{min-height:24px;height:24px;padding:0 6px;font-size:10.5px;font-weight:800;border-radius:6px;line-height:1}
 .ttform .memo{min-height:56px}
+/* 관리자: 타임테이블 위 '＋ 일정 추가'도 한 줄로 낮게 */
+.btn.ttadd{min-height:38px;font-size:13px;margin-bottom:6px}
 
 /* 강조 색(태그): 왼쪽 포인트 바 + 은은한 배경 + 작은 배지 */
 .ttrow[data-tag="jbs"]{background:var(--tt-jbs-bg);border-color:var(--tt-jbs-bd)}
@@ -222,11 +231,10 @@ h1,h2,h3,p{margin:0}
 .ttrow[data-tag="cue"]::before{background:var(--tt-cue-rail);width:4px}
 .ttrow[data-tag="event"]{background:var(--tt-evt-bg);border-color:var(--tt-evt-bd)}
 .ttrow[data-tag="event"]::before{background:var(--tt-evt-rail);width:4px}
-.tttop{display:flex;align-items:center;gap:8px;min-height:22px}
 .tttag{
-  display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap;
-  margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:-.01em;line-height:1;
-  padding:4px 8px;border-radius:999px;border:1px solid transparent;min-height:22px;
+  align-self:flex-start;display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;white-space:nowrap;
+  margin-left:auto;font-size:9.5px;font-weight:800;letter-spacing:-.01em;line-height:1;
+  padding:2px 6px;border-radius:999px;border:1px solid transparent;min-height:17px;
   background:transparent;color:inherit;
 }
 .tttag[data-tag="jbs"]{background:var(--tt-jbs-chip);border-color:var(--tt-jbs-bd);color:var(--tt-jbs-ink)}
@@ -1888,12 +1896,12 @@ function ttRowHTML(r){
     badge = '<button class="tttag add" data-act="ttTagCycle" data-id="'+esc(r.id)+'" title="방송부·중요 큐·이벤트로 강조">＋ 강조</button>';
   }
   return '<div class="ttrow'+(r.done?' done':'')+'"'+(tg?' data-tag="'+tg+'"':'')+'>'+
-    '<button class="ttcheck" data-act="ttDone" data-id="'+esc(r.id)+'" aria-label="진행 완료 체크" aria-pressed="'+(r.done?'true':'false')+'">'+(r.done?'✓':'')+'</button>'+
+    '<button class="ttcheck" data-act="ttDone" data-id="'+esc(r.id)+'" aria-label="진행 완료 체크" aria-pressed="'+(r.done?'true':'false')+'" title="진행 완료">'+(r.done?'✓':'')+'</button>'+
     '<div class="ttbody">'+
-      '<div class="tttop">'+
-        '<div class="tttime">'+esc(r.start||'--:--')+(r.end?'<span>~'+esc(r.end)+'</span>':'')+'</div>'+badge+
+      '<div class="tthead">'+
+        '<span class="tttime">'+esc(r.start||'--:--')+(r.end?'<i>~'+esc(r.end)+'</i>':'')+'</span>'+
+        '<span class="tttitle">'+esc(r.title||'(이름 없음)')+'</span>'+badge+
       '</div>'+
-      '<div class="tttitle">'+esc(r.title||'(이름 없음)')+'</div>'+
       (r.note ? '<div class="ttnote">'+esc(r.note)+'</div>' : '')+
     '</div>'+
     (isAdmin() ? '<div class="ttact">'+
@@ -1933,7 +1941,7 @@ function renderTT(){
     if(view.ttEdit && !view.ttEdit.id){
       h += '<div style="margin-bottom:12px">'+ttFormHTML(null)+'</div>';
     } else {
-      h += '<button class="btn primary" style="width:100%" data-act="newTT">＋ 일정 추가</button>';
+      h += '<button class="btn primary ttadd" style="width:100%" data-act="newTT">＋ 일정 추가</button>';
     }
   }
 
