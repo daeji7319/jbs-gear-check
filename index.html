@@ -38,6 +38,10 @@
   --rail-ok:#16A34A; --rail-issue:#DC2626; --rail-part:#D97706; --rail-wait:#CFDAE8;
   --in-bg:#FFFFFF; --in-bd:#C3CFDE; --in-ink:#0F172A; --ph:#5B6B80;
   --overlay:rgba(15,23,42,.42);
+  /* 타임테이블 강조 색: 라이트에서는 흰 카드 위에 은은한 틴트 + 진한 글씨(눈부심 없이 대비 확보) */
+  --tt-jbs-rail:#7C3AED; --tt-jbs-bg:#F6F2FF; --tt-jbs-bd:#D5C4F7; --tt-jbs-ink:#5521A8; --tt-jbs-chip:#EDE3FE;
+  --tt-cue-rail:#B45309; --tt-cue-bg:#FEF7EA; --tt-cue-bd:#EFD3A6; --tt-cue-ink:#7C4306; --tt-cue-chip:#FBE9C8;
+  --tt-evt-rail:#0D9488; --tt-evt-bg:#F0FBF9; --tt-evt-bd:#B2E3DD; --tt-evt-ink:#0C5B54; --tt-evt-chip:#D8F2EE;
   --sel-arrow:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235B6B80' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   --shadow:0 8px 22px rgba(15,23,42,.10);
 }
@@ -59,6 +63,10 @@
   --rail-ok:#22C55E; --rail-issue:#EF4444; --rail-part:#F59E0B; --rail-wait:#475569;
   --in-bg:#0F172A; --in-bd:#64748B; --in-ink:#F8FAFC; --ph:#94A3B8;
   --overlay:rgba(2,6,23,.62);
+  /* 다크: 어두운 카드 위에 색을 살짝 얹고, 글씨는 밝은 파스텔로 */
+  --tt-jbs-rail:#A78BFA; --tt-jbs-bg:rgba(124,58,237,.16); --tt-jbs-bd:#6D5BA8; --tt-jbs-ink:#DDD6FE; --tt-jbs-chip:rgba(124,58,237,.30);
+  --tt-cue-rail:#FBBF24; --tt-cue-bg:rgba(245,158,11,.13); --tt-cue-bd:#7E5F27; --tt-cue-ink:#FDE68A; --tt-cue-chip:rgba(245,158,11,.24);
+  --tt-evt-rail:#2DD4BF; --tt-evt-bg:rgba(13,148,136,.16); --tt-evt-bd:#2E6F68; --tt-evt-ink:#99F6E4; --tt-evt-chip:rgba(13,148,136,.30);
   --sel-arrow:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
   --shadow:0 10px 26px rgba(2,6,23,.55);
 }
@@ -206,6 +214,41 @@ h1,h2,h3,p{margin:0}
 .ttact{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
 .ttact .sm{min-height:30px;padding:0 9px;font-size:11.5px;border-radius:7px}
 .ttform .memo{min-height:56px}
+
+/* 강조 색(태그): 왼쪽 포인트 바 + 은은한 배경 + 작은 배지 */
+.ttrow[data-tag="jbs"]{background:var(--tt-jbs-bg);border-color:var(--tt-jbs-bd)}
+.ttrow[data-tag="jbs"]::before{background:var(--tt-jbs-rail);width:4px}
+.ttrow[data-tag="cue"]{background:var(--tt-cue-bg);border-color:var(--tt-cue-bd)}
+.ttrow[data-tag="cue"]::before{background:var(--tt-cue-rail);width:4px}
+.ttrow[data-tag="event"]{background:var(--tt-evt-bg);border-color:var(--tt-evt-bd)}
+.ttrow[data-tag="event"]::before{background:var(--tt-evt-rail);width:4px}
+.tttop{display:flex;align-items:center;gap:8px;min-height:22px}
+.tttag{
+  display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;white-space:nowrap;
+  margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:-.01em;line-height:1;
+  padding:4px 8px;border-radius:999px;border:1px solid transparent;min-height:22px;
+  background:transparent;color:inherit;
+}
+.tttag[data-tag="jbs"]{background:var(--tt-jbs-chip);border-color:var(--tt-jbs-bd);color:var(--tt-jbs-ink)}
+.tttag[data-tag="cue"]{background:var(--tt-cue-chip);border-color:var(--tt-cue-bd);color:var(--tt-cue-ink)}
+.tttag[data-tag="event"]{background:var(--tt-evt-chip);border-color:var(--tt-evt-bd);color:var(--tt-evt-ink)}
+/* 관리자: 배지를 눌러 바로 색 전환 / 태그 없으면 점선 '＋ 강조' */
+.tttag.add{border-style:dashed;border-color:var(--line2);color:var(--ink3);font-weight:700}
+.tttag:active{filter:brightness(.96)}
+/* 폼 안 색 선택 */
+.tagpick{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.tagchip{
+  flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--ink2);font-size:12.5px;font-weight:800;
+}
+.tagchip.on{box-shadow:inset 0 0 0 2px currentColor}
+.tagchip[data-v=""]{color:var(--ink2)}
+.tagchip[data-v="jbs"]{color:var(--tt-jbs-ink);border-color:var(--tt-jbs-bd);background:var(--tt-jbs-chip)}
+.tagchip[data-v="cue"]{color:var(--tt-cue-ink);border-color:var(--tt-cue-bd);background:var(--tt-cue-chip)}
+.tagchip[data-v="event"]{color:var(--tt-evt-ink);border-color:var(--tt-evt-bd);background:var(--tt-evt-chip)}
+.tagchip:not(.on){background:var(--surface);color:var(--ink2);border-color:var(--line2)}
+.tagchip.on[data-v=""]{background:var(--surface2);border-color:var(--line2);color:var(--ink)}
 
 /* event item picker */
 .pickhdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 7px}
@@ -1542,6 +1585,12 @@ function statsFor(evId){
 function stats(){ return statsFor(scopeId()); }
 
 /* ============ timetable (cue sheet) ============ */
+/* 강조 색 태그: '' 기본 / jbs 방송부 / cue 중요·큐 / event 이벤트.
+   예전에 저장된 항목에는 tag 필드가 없을 수 있으므로 항상 기본('')으로 안전하게 해석한다. */
+var TT_TAGS = {jbs:'🎙️ 방송부', cue:'📌 중요·큐', event:'🎉 이벤트'};
+var TT_TAG_ORDER = ['', 'jbs', 'cue', 'event'];
+function ttTag(r){ var t = r && r.tag; return (t && TT_TAGS[t]) ? t : ''; }
+function ttTagLabel(t){ return TT_TAGS[t] || ''; }
 function ttOf(evId){
   var a = LS.get(K.tt(evId || scopeId()), []);
   if(!Array.isArray(a)) return [];
@@ -1828,10 +1877,22 @@ function subBarHTML(){
   '</div>';
 }
 function ttRowHTML(r){
-  return '<div class="ttrow'+(r.done?' done':'')+'">'+
+  var tg = ttTag(r);
+  /* 부원 모드: 배지만 깔끔하게(수정 잠금) / 관리자: 배지를 눌러 바로 색 전환 */
+  var badge = '';
+  if(tg){
+    badge = isAdmin()
+      ? '<button class="tttag" data-tag="'+tg+'" data-act="ttTagCycle" data-id="'+esc(r.id)+'" title="강조 색 바꾸기('+esc(ttTagLabel(tg))+') — 누르면 바뀝니다" aria-label="강조 색 '+esc(ttTagLabel(tg))+' — 누르면 바꿉니다">'+esc(ttTagLabel(tg))+'</button>'
+      : '<span class="tttag" data-tag="'+tg+'">'+esc(ttTagLabel(tg))+'</span>';
+  } else if(isAdmin()){
+    badge = '<button class="tttag add" data-act="ttTagCycle" data-id="'+esc(r.id)+'" title="방송부·중요 큐·이벤트로 강조">＋ 강조</button>';
+  }
+  return '<div class="ttrow'+(r.done?' done':'')+'"'+(tg?' data-tag="'+tg+'"':'')+'>'+
     '<button class="ttcheck" data-act="ttDone" data-id="'+esc(r.id)+'" aria-label="진행 완료 체크" aria-pressed="'+(r.done?'true':'false')+'">'+(r.done?'✓':'')+'</button>'+
     '<div class="ttbody">'+
-      '<div class="tttime">'+esc(r.start||'--:--')+(r.end?'<span>~'+esc(r.end)+'</span>':'')+'</div>'+
+      '<div class="tttop">'+
+        '<div class="tttime">'+esc(r.start||'--:--')+(r.end?'<span>~'+esc(r.end)+'</span>':'')+'</div>'+badge+
+      '</div>'+
       '<div class="tttitle">'+esc(r.title||'(이름 없음)')+'</div>'+
       (r.note ? '<div class="ttnote">'+esc(r.note)+'</div>' : '')+
     '</div>'+
@@ -1843,6 +1904,10 @@ function ttRowHTML(r){
 }
 function ttFormHTML(r){
   r = r || {id:'', start:'', end:'', title:'', note:''};
+  var tg = ttTag(r);
+  var chips = TT_TAG_ORDER.map(function(k){
+    return '<button type="button" class="tagchip'+(k===tg?' on':'')+'" data-v="'+k+'" data-act="ttTagPick" aria-pressed="'+(k===tg?'true':'false')+'">'+esc(k?ttTagLabel(k):'기본')+'</button>';
+  }).join('');
   return '<form class="editform ttform" data-form="tt" data-id="'+esc(r.id)+'">'+
     '<div class="fgrid">'+
       '<label class="field"><span>시작</span><input name="start" type="time" value="'+esc(r.start||'')+'"></label>'+
@@ -1850,6 +1915,8 @@ function ttFormHTML(r){
     '</div>'+
     '<label class="field"><span>프로그램 / 순서</span><input name="title" value="'+esc(r.title||'')+'" placeholder="예) 개회식 · 리허설 음향 체크" required></label>'+
     '<label class="field"><span>담당·큐 메모</span><textarea class="memo" name="note" rows="2" placeholder="예) 무선 1·2번, BGM 인">'+esc(r.note||'')+'</textarea></label>'+
+    '<div class="field"><span>강조 색</span><div class="tagpick">'+chips+'</div>'+
+      '<input type="hidden" name="tag" value="'+esc(tg)+'"></div>'+
     '<div class="btnrow"><button type="button" class="btn ghost" data-act="cancelTT">취소</button><button class="btn primary" type="submit">저장</button></div>'+
   '</form>';
 }
@@ -1887,7 +1954,7 @@ function renderTT(){
       if(view.ttEdit && view.ttEdit.id===r.id) return ttFormHTML(r);
       return ttRowHTML(r);
     }).join('')+'</div>';
-    h += '<p class="tip">왼쪽 체크를 누르면 진행 완료로 바뀝니다. 타임테이블은 이 행사에만 저장되고 관리 > 데이터의 현황 텍스트에도 함께 들어갑니다.</p>';
+    h += '<p class="tip">왼쪽 체크를 누르면 진행 완료로 바뀝니다. 타임테이블은 이 행사에만 저장되고 관리 > 데이터의 현황 텍스트에도 함께 들어갑니다.'+(isAdmin()?' 일정의 <b>🎙️ 방송부</b> 같은 배지를 누르면 강조 색이 바로 바뀌고, <b>＋ 강조</b>로 방송부·중요 큐·이벤트를 골라 표시할 수 있어요.':'')+'</p>';
   }
   main.innerHTML = h;
 }
@@ -2164,7 +2231,7 @@ function handoffText(){
       L.push('');
       L.push('■ 🕒 타임테이블 (' + ttl.filter(function(r){ return r.done; }).length + '/' + ttl.length + ' 진행)');
       ttl.forEach(function(r){
-        L.push('· ' + (r.start||'--:--') + (r.end?'~'+r.end:'') + '  ' + (r.title||'') + (r.done?'  [완료]':'') + (r.note?'  — ' + r.note:''));
+        L.push('· ' + (r.start||'--:--') + (r.end?'~'+r.end:'') + '  ' + (ttTag(r)?'['+ttTagLabel(ttTag(r)).replace(/^\S+\s*/,'')+'] ':'') + (r.title||'') + (r.done?'  [완료]':'') + (r.note?'  — ' + r.note:''));
       });
     }
   }
@@ -3083,12 +3150,19 @@ function handleForm(f){
   if(kind==='tt'){
     var tTitle = val('title');
     if(!tTitle){ toast('프로그램명을 먼저 넣어 주세요'); return; }
-    var tStart = val('start'), tEnd = val('end'), tNote = val('note');
+    var tStart = val('start'), tEnd = val('end'), tNote = val('note'), tTag = val('tag');
+    if(!TT_TAGS[tTag]) tTag = '';
     var tArr = ttOf();
     if(id){
-      tArr.forEach(function(r){ if(r.id===id){ r.start=tStart; r.end=tEnd; r.title=tTitle; r.note=tNote; } });
+      tArr.forEach(function(r){
+        if(r.id!==id) return;
+        r.start=tStart; r.end=tEnd; r.title=tTitle; r.note=tNote;
+        if(tTag) r.tag = tTag; else delete r.tag;
+      });
     } else {
-      tArr.push({id:uid('t'), start:tStart, end:tEnd, title:tTitle, note:tNote, done:false});
+      var tRow = {id:uid('t'), start:tStart, end:tEnd, title:tTitle, note:tNote, done:false};
+      if(tTag) tRow.tag = tTag;
+      tArr.push(tRow);
     }
     setTT(scopeId(), tArr);
     view.ttEdit = null;
@@ -3251,7 +3325,7 @@ function onFile(e){
 var ADMIN_ACTS = {
   selMode:1, selToggle:1, selAll:1, selNone:1, selDelete:1,
   newEventSheet:1, newItemHere:1, pickMode:1, pickAll:1, pickEvent:1, evSheet:1,
-  newTT:1, seedTT:1, editTT:1, cancelTT:1, delTT:1,
+  newTT:1, seedTT:1, editTT:1, cancelTT:1, delTT:1, ttTagPick:1, ttTagCycle:1,
   goMgmt:1, mgmt:1, newEvent:1, editEvent:1, editEventFromCal:1, dupEvent:1, delEvent:1,
   newEventOn:1, newItem:1, editItem:1, delItem:1, newPerson:1, editPerson:1, delPerson:1,
   newCat:1, editCat:1, delCat:1, cancelEdit:1, excl:1, include:1, owner:1, resetOne:1,
@@ -3328,6 +3402,36 @@ function onClick(e){
     }
     case 'editTT': view.ttEdit = {id:id}; render(); break;
     case 'cancelTT': view.ttEdit = null; render(); break;
+    case 'ttTagPick': {
+      var tpf = el.closest('form');
+      var tpv = v || '';
+      if(!tpf || !TT_TAGS[tpv] && tpv!=='') break;
+      var tph = tpf.querySelector('input[name="tag"]');
+      if(tph) tph.value = tpv;
+      Array.prototype.forEach.call(tpf.querySelectorAll('.tagchip'), function(b){
+        var on = b.getAttribute('data-v')===tpv;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on?'true':'false');
+      });
+      break;
+    }
+    case 'ttTagCycle': {
+      /* 배지를 누를 때마다 기본 → 🎙️ 방송부 → 📌 중요·큐 → 🎉 이벤트 → 기본 */
+      var tca = ttOf(), tcfound = false, tcdone = false;
+      tca.forEach(function(r){
+        if(r.id!==id) return;
+        tcfound = true; tcdone = !!r.done;
+        var cur = ttTag(r);
+        var next = TT_TAG_ORDER[(TT_TAG_ORDER.indexOf(cur)+1) % TT_TAG_ORDER.length];
+        if(next) r.tag = next; else delete r.tag;
+      });
+      if(!tcfound) break;
+      setTT(scopeId(), tca);
+      render();
+      var tclast = ttTag(ttOf().filter(function(x){ return x.id===id; })[0]);
+      toast(tclast ? (ttTagLabel(tclast)+' 색으로 강조했어요') : '강조를 해제했어요');
+      break;
+    }
     case 'ttDone': {
       var tta = ttOf();
       tta.forEach(function(r){ if(r.id===id) r.done = !r.done; });
