@@ -1981,11 +1981,6 @@ function renderTT(){
     '<span>'+esc(ev&&ev.date?ev.date+' · ':'')+(ev&&ev.date&&dday(ev.date)?dday(ev.date)+' · ':'')+'진행 '+done+'/'+rows.length+'</span>'+
   '</div>';
 
-  if(!isAdmin()){
-    h += '<div class="ttnotice" style="font-size:11.5px;color:var(--ink3);background:var(--surface2);border:1px dashed var(--line);border-radius:10px;padding:7px 10px;margin-bottom:10px;display:flex;align-items:center;gap:6px"><span>🔒</span><span>프로그램 순서와 시간만 공개 중입니다. (출연진 라인업은 관리자 전용)</span></div>';
-  } else {
-    h += '<div class="ttnotice admin" style="font-size:11.5px;color:var(--brand);background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:10px;padding:7px 10px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between"><span>🔓 <b>관리자 모드</b> — 출연진 라인업 및 전체 메모 표시 중</span></div>';
-  }
 
   if(!rows.length){
     if(isAdmin()){
