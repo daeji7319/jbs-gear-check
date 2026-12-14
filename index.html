@@ -123,6 +123,42 @@ h1,h2,h3,p{margin:0}
   .hdr-r{gap:6px}
 }
 
+/* ---------- 관리자 공지 (📌 배너 · 공지 시트) ----------
+   헤더의 행사 칩 바로 아래에 한 줄 배너로 붙는다. 공지가 없으면 부원 화면에서는
+   자리도 차지하지 않고(hidden), 관리자에게만 ＋ 공지 작성 버튼이 보인다. */
+.nbar{display:flex;gap:6px;align-items:stretch;margin-top:9px;min-width:0}
+.nbar[hidden]{display:none}
+.nbtn{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;
+  padding:7px 10px;border-radius:11px;border:1px solid var(--brand-line);
+  background:var(--brand-soft);color:var(--brand-text);text-align:left;
+  font-size:12.5px;font-weight:800;letter-spacing:-.01em;min-height:34px;
+}
+.nbtn.pin{border-color:var(--warn-bd);background:var(--warn-bg);color:var(--warn-ink)}
+.nbtn .em{flex:0 0 auto;font-size:12px;line-height:1}
+.nbtn .tx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nbtn .cnt{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;border:1px solid currentColor;opacity:.9}
+.nbtn .go{flex:0 0 auto;font-size:15px;line-height:1;opacity:.65}
+.nbtn:active{filter:brightness(.97)}
+.nadd{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  padding:0 10px;border-radius:11px;border:1px dashed var(--brand-line);
+  background:var(--surface);color:var(--brand-text);font-size:11.5px;font-weight:800;min-height:34px;
+}
+.nadd.solo{flex:1 1 auto}
+.nlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.nitem{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.nitem.pin{border-color:var(--warn-bd)}
+.nitem-h{display:flex;align-items:flex-start;gap:7px}
+.nitem-h b{flex:1 1 auto;min-width:0;font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35;word-break:keep-all}
+.nitem .tagpin{flex:0 0 auto;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-bd)}
+.nitem .when{font-size:11px;font-weight:700;color:var(--ink3);margin-top:4px}
+.nitem .nbody{font-size:13px;color:var(--ink2);line-height:1.6;margin-top:7px;white-space:pre-wrap;word-break:break-word}
+.nitem .nact{display:flex;gap:6px;margin-top:9px}
+.sheet-box .nempty{font-size:13px;color:var(--ink2);line-height:1.6;margin-top:8px}
+.chkline{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:13px;font-weight:700;color:var(--ink2)}
+.chkline input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--brand)}
+
 /* admin PIN sheet */
 .pin-dots{display:flex;gap:9px;justify-content:center;margin:16px 0 4px;min-height:14px}
 .pin-dots i{width:12px;height:12px;border-radius:50%;border:1px solid var(--line2);background:transparent}
@@ -693,6 +729,7 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
       </div>
     </div>
     <div class="ctx" id="ctx" aria-label="관리 범위 선택"></div>
+    <div class="nbar" id="nbar" aria-label="방송부 공지" hidden></div>
   </header>
   <main id="main"></main>
   <div id="selbar"></div>
@@ -710,6 +747,7 @@ body.selmode .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
 var K = {
   cats:'jbs:cats', people:'jbs:people', items:'jbs:items', events:'jbs:events',
   active:'jbs:active', hist:'jbs:handovers', mode:'jbs:mode', guides:'jbs:guides',
+  notices:'jbs:notices',
   chk:function(ev,it){ return 'jbs:chk:'+ev+':'+it; },
   tt:function(ev){ return 'jbs:tt:'+ev; },
   staff:function(ev){ return 'jbs:staff:'+ev; }
@@ -863,6 +901,108 @@ function openPinSheet(){
 function adminNeed(){
   toast('관리자만 할 수 있어요');
   openPinSheet();
+}
+
+/* ============ 관리자 공지 (📌) ============
+   공지는 이 기기의 jbs:notices 에 저장되고, 클라우드 방 문서의 notices 로도 함께
+   동기화된다(누가 올리면 부원 기기 배너에도 나타난다).
+   - 부원: 배너 탭 → 공지 목록·본문 읽기만
+   - 관리자(PIN): 헤더 ＋ 공지 작성, 목록에서 수정·삭제
+   한 건의 모양: {id, title, body, pinned, at, upd} */
+function noticesAll(){
+  var a = LS.get(K.notices, []);
+  if(!Array.isArray(a)) return [];
+  return a.filter(function(n){ return n && typeof n === 'object' && n.id; });
+}
+function setNotices(a){ LS.set(K.notices, Array.isArray(a) ? a : []); }
+function noticeById(id){ return noticesAll().filter(function(n){ return n.id===id; })[0] || null; }
+/* 상단 고정 → 최신 작성 순 */
+function noticesSorted(){
+  return noticesAll().slice().sort(function(x, y){
+    if(!!y.pinned !== !!x.pinned) return y.pinned ? 1 : -1;
+    var ax = String(x.upd || x.at || ''), ay = String(y.upd || y.at || '');
+    return ax < ay ? 1 : (ax > ay ? -1 : 0);
+  });
+}
+function noticeWhen(n){
+  var d = new Date((n && n.at) || '');
+  if(isNaN(d.getTime())) return '';
+  return '작성 ' + d.getFullYear() + '.' + pad(d.getMonth()+1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+/* 헤더 배너: 고정/최신 공지 제목 한 줄 + 나머지 개수 */
+function renderNoticeBar(){
+  var box = document.getElementById('nbar');
+  if(!box) return;
+  var all = noticesSorted();
+  var adm = isAdmin();
+  if(!all.length && !adm){ box.hidden = true; box.innerHTML = ''; return; }
+  var h = '';
+  if(all.length){
+    var top = all[0], rest = all.length - 1;
+    var title = top.title || '(제목 없음)';
+    h += '<button class="nbtn' + (top.pinned ? ' pin' : '') + '" data-act="noticeOpen" ' +
+      'title="' + esc(title) + ' — 눌러서 전체 공지 보기" aria-label="방송부 공지 보기: ' + esc(title) + '">' +
+      '<span class="em" aria-hidden="true">📌</span>' +
+      '<span class="tx">' + esc(title) + '</span>' +
+      (rest > 0 ? '<span class="cnt">+' + rest + '</span>' : '') +
+      '<span class="go" aria-hidden="true">›</span>' +
+    '</button>';
+  }
+  if(adm) h += '<button class="nadd' + (all.length ? '' : ' solo') + '" data-act="noticeNew" aria-label="공지 작성">＋ 공지 작성</button>';
+  box.innerHTML = h;
+  box.hidden = false;
+}
+
+/* 공지 목록·본문 시트 */
+function noticeSheet(){
+  var all = noticesSorted();
+  var adm = isAdmin();
+  var h = '<h2>📌 방송부 공지</h2>';
+  if(!all.length){
+    h += '<p class="nempty">' + (adm
+      ? '아직 공지가 없어요. 아래 ＋ 공지 작성으로 첫 공지를 올려 보세요.'
+      : '아직 등록된 공지가 없어요.') + '</p>';
+  } else {
+    h += '<div class="nlist">' + all.map(function(n){
+      var body = String(n.body || '');
+      return '<article class="nitem' + (n.pinned ? ' pin' : '') + '">' +
+        '<div class="nitem-h"><b>' + esc(n.title || '(제목 없음)') + '</b>' +
+          (n.pinned ? '<span class="tagpin">📌 고정</span>' : '') + '</div>' +
+        '<div class="when">' + esc(noticeWhen(n)) + '</div>' +
+        (body ? '<div class="nbody">' + esc(body) + '</div>' : '') +
+        (adm ? '<div class="nact">' +
+          '<button class="sm" data-act="noticeEdit" data-id="' + esc(n.id) + '">수정</button>' +
+          '<button class="sm danger" data-act="noticeDel" data-id="' + esc(n.id) + '">삭제</button>' +
+        '</div>' : '') +
+      '</article>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="btnrow">' +
+    (adm ? '<button class="btn ghost" data-act="noticeNew">＋ 공지 작성</button>' : '') +
+    '<button class="btn ghost" data-act="closeModal">닫기</button></div>';
+  openSheet(h);
+}
+
+/* 공지 작성·수정 시트 (제목 · 내용 여러 줄 · 📌 상단 고정) */
+function noticeFormSheet(id){
+  if(!isAdmin()){ adminNeed(); return; }
+  var n = id ? noticeById(id) : null;
+  if(id && !n){ toast('공지를 찾지 못했어요'); noticeSheet(); return; }
+  openSheet(
+    '<h2>' + (n ? '공지 수정' : '새 공지') + '</h2>' +
+    '<p>올리면 부원 화면 맨 위 📌 배너에 바로 표시되고, 클라우드로 함께 동기화됩니다.</p>' +
+    '<form class="editform" data-form="notice" data-id="' + esc(n ? n.id : '') + '" style="margin-top:10px">' +
+      '<label class="field"><span>제목</span>' +
+        '<input name="title" value="' + esc(n ? n.title : '') + '" maxlength="60" ' +
+        'placeholder="예) 축제 끝나고 장비 반납 바로 해주세요" required></label>' +
+      '<label class="field"><span>내용</span>' +
+        '<textarea class="memo" name="body" rows="6" placeholder="부원들이 알아야 할 내용을 적어 주세요.&#10;예) 12/24 축제 끝나고 무전기 6대는 충전 거치대에 꽂아 두기." required>' + esc(n ? n.body : '') + '</textarea></label>' +
+      '<label class="chkline"><input type="checkbox" name="pinned" value="1"' + (n && n.pinned ? ' checked' : '') + '>' +
+        '<span>📌 상단 고정</span></label>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" data-act="noticeList">취소</button>' +
+      '<button class="btn primary" type="submit">저장</button></div>' +
+    '</form>');
 }
 
 /* ============ seed ============ */
@@ -1130,6 +1270,7 @@ function canon(v){
 function snapLocal(){
   var doc = {v:2, cats:clone(S.cats), people:clone(S.people), items:clone(S.items), events:clone(S.events),
              hist:clone(LS.get(K.hist, [])), guides:clone(LS.get(K.guides, [])),
+             notices:clone(noticesAll()),
              tt:{}, staff:{}, chk:{}, pin:adminPin()};
   try{
     for(var i=0;i<localStorage.length;i++){
@@ -1172,6 +1313,10 @@ function applyDoc(doc){
     /* 사용법: 클라우드 문서에 guides가 없으면 이 기기의 예시를 그대로 둔다 */
     if(Object.prototype.hasOwnProperty.call(doc, 'guides')){
       LS.set(K.guides, Array.isArray(doc.guides) ? doc.guides : []);
+    }
+    /* 공지: 클라우드 문서에 notices가 없으면(구버전 문서) 이 기기 공지를 그대로 둔다 */
+    if(Object.prototype.hasOwnProperty.call(doc, 'notices')){
+      LS.set(K.notices, Array.isArray(doc.notices) ? doc.notices.filter(function(n){ return n && n.id; }) : []);
     }
     try{
       Object.keys(localStorage).forEach(function(k){
@@ -1266,6 +1411,7 @@ function mergeDoc(base, mine, theirs){
     events: mergeArr(base.events, mine.events, theirs.events),
     hist: mergeArr(base.hist, mine.hist, theirs.hist),
     guides: mergeArr(base.guides, mine.guides, theirs.guides),
+    notices: mergeArr(base.notices, mine.notices, theirs.notices),
     tt: mergeMap(base.tt, mine.tt, theirs.tt),
     staff: mergeMap(base.staff, mine.staff, theirs.staff),
     chk: mergeChk(base.chk, mine.chk, theirs.chk)
@@ -1343,9 +1489,11 @@ function saveNow(){
   clearTimeout(CLOUD.timer);
   setStatus('saving');
   var attempt = 0;
+  var startSnap = null;          /* 이번 저장이 올린 이 기기 상태(저장 중 또 바뀌었는지 비교용) */
   function step(){
     attempt++;
     var mine = snapLocal();
+    startSnap = canon(mine);
     return sb('jbs_gear_state?room_id=eq.'+enc(CLOUD.room)+'&select=data,updated_at').then(function(rows){
       var row = rows && rows[0];
       if(!row){
@@ -1374,8 +1522,15 @@ function saveNow(){
     CLOUD.rev = res.rev;
     CLOUD.lastSave = Date.now();
     try{ localStorage.setItem(XS.base, JSON.stringify(res.doc)); }catch(e){}
+    /* 올리는 사이에 이 기기에서 또 바뀌었으면(예: 공지를 연달아 추가) 서버가 돌려준
+       병합본으로 덮으면 그 변경이 사라진다 → 이 기기 내용을 그대로 두고 곧 다시 올린다. */
+    var localNow = canon(snapLocal());
+    if(startSnap !== null && localNow !== startSnap){
+      CLOUD.again = true;
+      return true;
+    }
     clearDirty();
-    if(canon(res.doc)!==canon(snapLocal()) && !isEditing()){ applyDoc(res.doc); render(); }
+    if(canon(res.doc)!==localNow && !isEditing()){ applyDoc(res.doc); render(); }
     setStatus('saved');
     return true;
   }).then(function(ok){
@@ -2947,6 +3102,7 @@ function render(){
   if(!isAdmin() && view.tab==='mgmt') view.tab = 'check';
   renderAdminBadge();
   renderHeader();
+  renderNoticeBar();
   if(view.tab==='check') renderCheck();
   else if(view.tab==='cal') renderCalendar();
   else if(view.tab==='people') renderPeople();
@@ -3314,6 +3470,28 @@ function handleForm(f){
     toast(picks ? ('행사를 만들고 장비 '+picks.length+'개를 담았어요') : '행사를 만들었어요');
   }
 
+  if(kind==='notice'){
+    var nTitle = val('title');
+    var nBody = val('body').replace(/\n{3,}/g, '\n\n');
+    if(!nTitle){ toast('공지 제목을 넣어 주세요'); return; }
+    if(!nBody){ toast('공지 내용을 넣어 주세요'); return; }
+    var nPinned = !!fd.get('pinned');
+    var nList = noticesAll();
+    if(id){
+      nList = nList.map(function(n){
+        if(n.id !== id) return n;
+        return Object.assign({}, n, {title:nTitle, body:nBody, pinned:nPinned, upd:new Date().toISOString()});
+      });
+    } else {
+      nList.push({id:uid('n'), title:nTitle, body:nBody, pinned:nPinned, at:new Date().toISOString()});
+    }
+    setNotices(nList);
+    render();
+    noticeSheet();
+    toast(id ? '공지를 수정했어요' : '공지를 올렸어요 — 부원 화면 맨 위에 표시됩니다');
+    return;
+  }
+
   if(kind==='item'){
     var nm = val('name'); if(!nm) return;
     var obj = {name:nm, cat:val('cat'), owner:val('owner'), qty:Math.max(1, parseInt(val('qty')||'1',10)||1), loc:val('loc')};
@@ -3530,6 +3708,7 @@ var ADMIN_ACTS = {
   newEventSheet:1, newItemHere:1, pickMode:1, pickAll:1, pickEvent:1, evSheet:1,
   newTT:1, seedTT:1, editTT:1, cancelTT:1, delTT:1, ttTagPick:1, ttTagCycle:1,
   newStaff:1, editStaff:1, cancelStaff:1, delStaff:1, seedStaff:1, copyStaffFromEv:1, staffPreset:1,
+  noticeNew:1, noticeEdit:1, noticeDel:1,
   goMgmt:1, mgmt:1, newEvent:1, editEvent:1, editEventFromCal:1, dupEvent:1, delEvent:1,
   newEventOn:1, newItem:1, editItem:1, delItem:1, newPerson:1, editPerson:1, delPerson:1,
   newCat:1, editCat:1, delCat:1, cancelEdit:1, excl:1, include:1, owner:1, resetOne:1,
@@ -3558,6 +3737,20 @@ function onClick(e){
       break;
     }
     case 'closeModal': closeModal(); break;
+    case 'noticeOpen': noticeSheet(); break;
+    case 'noticeList': noticeSheet(); break;
+    case 'noticeNew': noticeFormSheet(''); break;
+    case 'noticeEdit': noticeFormSheet(id || ''); break;
+    case 'noticeDel': {
+      var nd = id ? noticeById(id) : null;
+      confirmBox('공지 삭제', '“' + (nd ? nd.title : '이 공지') + '”를 지울까요? 부원 화면 배너에서도 함께 사라집니다.', '삭제', function(){
+        setNotices(noticesAll().filter(function(n){ return n.id !== id; }));
+        render();
+        toast('공지를 삭제했어요');
+        noticeSheet();
+      });
+      break;
+    }
     case 'cloudSheet': cloudSheet(); break;
     case 'copyRoomLink': copyText(roomLink(), '공유 링크를 복사했어요 — 부원에게 보내면 바로 같은 방으로 열립니다'); break;
     case 'syncNow': {
@@ -3926,6 +4119,7 @@ window.__jbs = {state:function(){ return {items:S.items, events:S.events, active
   cloud:function(){ return {room:CLOUD.room, status:CLOUD.status, rev:CLOUD.rev, lastSave:CLOUD.lastSave, err:CLOUD.lastErr, base:!!CLOUD.base}; },
   dirty:function(){ return {flag:dirtyNow(), photoDirty:Object.keys(photoDirty)}; },
   snap:function(){ return snapLocal(); },
+  notices:function(){ return noticesSorted(); },
   link:function(){ return roomLink(); },
   flush:function(){ return saveNow(); },
   pull:function(){ return pull(true); }};
